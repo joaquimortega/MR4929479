@@ -51,3 +51,9 @@ Riemannian distance of `ℂ` = Euclidean (`IsRiemannianManifold` instance of Mat
 * C6: proved as written. The reflection is `h ∘ (z ↦ 1/z̄) ∘ h⁻¹` with `h ∈ GL(2,ℝ)`; `dist_le` uses
   `|1 - a b̄|² - |a - b|² = (1-|a|²)(1-|b|²)`. The disc measure of a disc uses the polar coordinates of
   `AnalysisToolkit.Complex.Polar`. Doubling is shown with `sinh (3a) = 3 sinh a + 4 sinh³ a`.
+* C5 (`SphereArea`): proved as written, with the area formula applied to `Ψ` read as a map into `ℝ³`
+  (so that only `map_subtypeVal_riemannianVolume_sphere_eq_…` is needed, no metric on the sphere). The
+  rotation invariance in the cap is that of `μHE[2]` in `ℝ³`, for a reflection which sends `o` to the
+  south pole. The total area is `riemannianVolume_sphere_univ`.
+* C5 (`Sphere`): proved as written; the round metric is a local instance `roundMetric` (with priority
+  over the metric of `ℝ³`). The inclusion `ball (r + ε) ⊆ (ball r)_ε` is by great circles.
