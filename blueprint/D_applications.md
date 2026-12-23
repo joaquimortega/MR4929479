@@ -47,6 +47,8 @@ Longer alternative: equality ⇒ for a.e. `r<R`, `|f(0)|^p=avg_r|f|^p`. (If `f(0
   NOTEBOOK: misprints of 4.3 (Laplacian `(1-|z|²)²`) and 5.4 (`∫_Ω`, `Ω⊂𝔻`, `(1-|z|²)^{α/p}`).
 
 ## Implementation notes
+- **D2.** `singleCrossing_blochLog` applies `IsSuperlevelAdmissible.singleCrossing` to the `0`-homogeneous extension of `u∘z` restricted to the sphere. `Δ(log|f(z(x))|)=0` is computed directly along lines (`Δz=0`, `Σ(∂_iz)²=0`, with `f'/f` differentiated), without a local logarithm of `f`.
+- **D3.** `hj` in `exists_eq_blochState`: for `j=0` the normalized functions are the constants of modulus `1`, `blochState 0 α β = 1`, and uniqueness fails; the phase can be absorbed only for `j ≥ 1`. `norm_div_le_blochNorm` treats `j=0` separately. The norm of the coherent states is computed from `∫(1+|z|²)^{-pj/2}dm`, and the Wehrl value from the integral of `(1+t)^{-(j+2)}log(1+t)`.
 
 - D1: the rigidity proof is the short one. The integrals are lower integrals throughout.
 - D4, `tendsto_glauberDensity`: the second option, with the entire function
