@@ -57,3 +57,8 @@ Riemannian distance of `ℂ` = Euclidean (`IsRiemannianManifold` instance of Mat
   south pole. The total area is `riemannianVolume_sphere_univ`.
 * C5 (`Sphere`): proved as written; the round metric is a local instance `roundMetric` (with priority
   over the metric of `ℝ³`). The inclusion `ball (r + ε) ⊆ (ball r)_ε` is by great circles.
+## Implementation notes (C1, C3)
+- C1 is split into `Minkowski/{Euclidean,GraphChart,Pieces}.lean`.
+- Step 1: the implicit function theorem is replaced by the estimate of strict differentiability (`|h w - h w' - c dz| ≤ δ c |w - w'|`, `δ = η/(1+η)`) and the intermediate value theorem (`exists_lipschitz_graph`).
+- Step 2: instead of the topological boundary of `N_i`, the closed box minus the open box is used; only the radius of the base varies (the heights of the boxes are fixed, and `∂A` does not reach the top or bottom).
+- Step 4: the final bound is `(1+η)^{2n+1} ℋ(Γ) < r`; no additive `η` is needed.

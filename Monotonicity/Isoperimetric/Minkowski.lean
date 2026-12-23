@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Monotonicity.Geometry.Hausdorff
+import Monotonicity.Isoperimetric.Minkowski.Pieces
 
 /-!
 # The Minkowski content of a smooth boundary
@@ -17,7 +18,7 @@ at most like `ε` times the area of the boundary.
 @[expose] public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
-open scoped ContDiff ENNReal Topology Manifold
+open scoped ContDiff ENNReal NNReal Topology Manifold
 
 namespace Monotonicity
 
@@ -39,6 +40,74 @@ theorem HasSmoothBoundary.eventually_thickening_le [Nontrivial E] {A : Set M} (h
     letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
     ∀ᶠ ε : ℝ in 𝓝[>] 0, riemannianVolume I M (Metric.thickening ε (closure A)) ≤
       riemannianVolume I M A + ENNReal.ofReal ε * r := by
-  sorry
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  set ℋ := hypersurfaceMeasure I M
+  have htop : ℋ (frontier A) ≠ ⊤ := hr.ne_top
+  set n := finrank ℝ E
+  -- the choice of `η`
+  have hlim : Tendsto (fun η : ℝ≥0 ↦ ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (2 * n + 1) * ℋ (frontier A))
+      (𝓝 0) (𝓝 (ℋ (frontier A))) := by
+    have h1 : Tendsto (fun η : ℝ≥0 ↦ ((1 + η : ℝ≥0) : ℝ≥0∞)) (𝓝 0) (𝓝 1) := by
+      have := ENNReal.tendsto_coe.2 ((continuous_const_add (1 : ℝ≥0)).tendsto 0)
+      rwa [add_zero, ENNReal.coe_one] at this
+    have h2 := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.pow (n := 2 * n + 1) h1) (Or.inr htop)
+    rwa [one_pow, one_mul] at h2
+  obtain ⟨η, hηr, hη0, hη1⟩ : ∃ η : ℝ≥0, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (2 * n + 1) * ℋ (frontier A) < r
+      ∧ 0 < η ∧ η < 1 :=
+    (((hlim.eventually_lt_const hr).filter_mono nhdsWithin_le_nhds).and
+      (Ioo_mem_nhdsGT (zero_lt_one' ℝ≥0))).exists
+  -- the pieces
+  obtain ⟨k, Φ, s, K, hs, hKsub, hKc, hKcover, hKsum⟩ :=
+    exists_pieces hA hAc hsm hη0 hη1 ℋ htop
+  -- the projections of the pieces
+  set P : Fin k → Set (EuclideanSpace ℝ (Fin (n - 1))) :=
+    fun i ↦ (fun x ↦ ((Φ i).chart x).fst) '' K i
+  have hPc : ∀ i, IsCompact (P i) := fun i ↦ (Φ i).isCompact_proj hη1 (hs i) (hKc i) (hKsub i)
+  have hPvol : ∀ i, volume (P i) ≤ ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n - 1) * ℋ (K i) :=
+    fun i ↦ (Φ i).volume_proj_le hη1 (hs i) (hKsub i)
+  -- the limit of the sum
+  set V : ℝ → ℝ≥0∞ := fun ε ↦ ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) *
+    volume (Metric.thickening ((1 + η) * ε) (P i))
+  have hVlim : Tendsto V (𝓝[>] 0)
+      (𝓝 (∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i))) := by
+    refine tendsto_finsetSum _ fun i _ ↦ ENNReal.Tendsto.const_mul ?_
+      (Or.inr (ENNReal.pow_ne_top ENNReal.coe_ne_top))
+    have h1 : Tendsto (fun ε : ℝ ↦ (1 + η) * ε) (𝓝[>] 0) (𝓝[>] 0) := by
+      refine tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩
+      · have := ((continuous_const_mul (1 + (η : ℝ))).tendsto 0).mono_left
+          (nhdsWithin_le_nhds (s := Ioi 0))
+        rwa [mul_zero] at this
+      · filter_upwards [self_mem_nhdsWithin] with ε (hε : 0 < ε)
+        exact mul_pos (by positivity) hε
+    exact (tendsto_measure_thickening_of_isClosed
+      ⟨1, one_pos, (hPc i).isBounded.thickening.measure_lt_top.ne⟩ (hPc i).isClosed).comp h1
+  have hVr : ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i) < r := by
+    have hn : 1 ≤ n := finrank_pos
+    refine lt_of_le_of_lt ?_ hηr
+    calc ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (n + 2) * volume (P i)
+        ≤ ∑ i, ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (2 * n + 1) * ℋ (K i) := by
+          refine Finset.sum_le_sum fun i _ ↦ ?_
+          rw [show 2 * n + 1 = (n + 2) + (n - 1) by omega, pow_add _ (n + 2), mul_assoc]
+          exact mul_le_mul_right (hPvol i) _
+      _ ≤ ((1 + η : ℝ≥0) : ℝ≥0∞) ^ (2 * n + 1) * ℋ (frontier A) := by
+          rw [← Finset.mul_sum]
+          exact mul_le_mul_right hKsum _
+  -- conclusion
+  have hpiece := eventually_all.2 fun i ↦
+    (Φ i).eventually_volume_le hη1 (hs i) (hKsub i)
+  filter_upwards [hpiece, hVlim.eventually_lt_const hVr] with ε h1 h2
+  have hsub : Metric.thickening ε (closure A)
+      ⊆ A ∪ ⋃ i, {x | x ∉ A ∧ ∃ q ∈ K i, edist x q < ENNReal.ofReal ε} := by
+    intro x hx
+    by_cases hxA : x ∈ A
+    · exact Or.inl hxA
+    obtain ⟨a, ha, hxa⟩ := (Metric.mem_thickening_iff_exists_edist_lt _ _).1 hx
+    obtain ⟨q, hq, hxq⟩ := exists_mem_frontier_edist_lt (I := I) hA hxA ha hxa
+    obtain ⟨i, hi⟩ := mem_iUnion.1 (hKcover hq)
+    exact Or.inr (mem_iUnion.2 ⟨i, hxA, q, hi, hxq⟩)
+  refine (measure_mono hsub).trans ((measure_union_le _ _).trans (add_le_add le_rfl ?_))
+  refine (measure_iUnion_fintype_le _ _).trans ((Finset.sum_le_sum fun i _ ↦ h1 i).trans ?_)
+  rw [← Finset.mul_sum]
+  exact mul_le_mul_right h2.le _
 
 end Monotonicity

@@ -46,6 +46,53 @@ theorem IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → �
         ∀ᶠ ε : ℝ in 𝓝[>] 0,
           ENNReal.ofReal (v (r + ε)) ≤ riemannianVolume I M (Metric.thickening ε A)) :
     IsoperimetricInequality I M h := by
-  sorry
+  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  refine ⟨hh, hpos, hzero, fun A hA hAc hsm hmem ↦ ?_⟩
+  rcases eq_or_ne (hypersurfaceMeasure I M (frontier A)) ⊤ with htop | htop
+  · simp [htop]
+  set x := (riemannianVolume I M A).toReal with hx
+  have hx0 : 0 < x := hmem.1
+  have hAfin : riemannianVolume I M A ≠ ⊤ := fun h' ↦ by simp [hx, h'] at hx0
+  obtain ⟨r, hr, hvr⟩ := hsurj x hmem
+  have key : ∀ q : NNReal, (hypersurfaceMeasure I M (frontier A)).toReal < q → v' r ≤ q := by
+    intro q hq
+    have hq' : hypersurfaceMeasure I M (frontier A) < (q : ℝ≥0∞) := by
+      rw [← ENNReal.ofReal_toReal htop, ← ENNReal.ofReal_coe_nnreal]
+      exact ENNReal.ofReal_lt_ofReal_iff'.2 ⟨hq, ENNReal.toReal_nonneg.trans_lt hq⟩
+    have hev := HasSmoothBoundary.eventually_thickening_le hA hAc hsm hq'
+    have hcl : riemannianVolume I M (closure A) = riemannianVolume I M A := by
+      refine le_antisymm ?_ (measure_mono subset_closure)
+      have hlim : Tendsto (fun ε : ℝ ↦ riemannianVolume I M A + ENNReal.ofReal ε * q)
+          (𝓝[>] 0) (𝓝 (riemannianVolume I M A + ENNReal.ofReal 0 * q)) :=
+        (tendsto_const_nhds.add (ENNReal.Tendsto.mul_const
+          (ENNReal.tendsto_ofReal tendsto_id) (Or.inr ENNReal.coe_ne_top))).mono_left
+          nhdsWithin_le_nhds
+      rw [ENNReal.ofReal_zero, zero_mul, add_zero] at hlim
+      refine ge_of_tendsto hlim ?_
+      filter_upwards [hev, self_mem_nhdsWithin] with ε hε hε0
+      exact (measure_mono (Metric.self_subset_thickening hε0 _)).trans hε
+    have hth := hthick (closure A) hAc r hr
+      (by rw [hcl, hvr, hx, ENNReal.ofReal_toReal hAfin])
+    have hslope := (hderiv r hr).tendsto_slope_zero_right
+    refine le_of_tendsto hslope ?_
+    filter_upwards [hev, hth, self_mem_nhdsWithin] with ε h1 h2 (hε0 : 0 < ε)
+    have h3 : ENNReal.ofReal (v (r + ε)) ≤ ENNReal.ofReal (x + ε * q) := by
+      rw [ENNReal.ofReal_add hx0.le (mul_nonneg hε0.le q.coe_nonneg), ENNReal.ofReal_mul hε0.le,
+        ENNReal.ofReal_coe_nnreal, hx, ENNReal.ofReal_toReal hAfin]
+      exact h2.trans h1
+    have h4 : v (r + ε) ≤ x + ε * q :=
+      (ENNReal.ofReal_le_ofReal_iff (add_nonneg hx0.le (mul_nonneg hε0.le q.coe_nonneg))).1 h3
+    rw [smul_eq_mul, inv_mul_le_iff₀ hε0, hvr]
+    linarith
+  have hle : v' r ≤ (hypersurfaceMeasure I M (frontier A)).toReal := by
+    refine le_of_forall_gt_imp_ge_of_dense fun q hq ↦ ?_
+    have hq0 : 0 ≤ q := ENNReal.toReal_nonneg.trans hq.le
+    exact key ⟨q, hq0⟩ hq
+  obtain ⟨h0, h2⟩ := hsq r hr
+  rw [hvr] at h2
+  calc ENNReal.ofReal (h x) = ENNReal.ofReal (v' r) ^ 2 := by rw [← h2, ENNReal.ofReal_pow h0]
+    _ ≤ hypersurfaceMeasure I M (frontier A) ^ 2 := by
+      gcongr
+      exact ENNReal.ofReal_le_of_le_toReal hle
 
 end Monotonicity
