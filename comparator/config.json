@@ -1,6 +1,6 @@
 {
   "challenge_module": "MonoChallenge",
-  "solution_module": "Monotonicity",
+  "solution_module": "MonoSolution",
   "theorem_names": [
     "Monotonicity.theorem1_1",
     "Monotonicity.theorem1_2",

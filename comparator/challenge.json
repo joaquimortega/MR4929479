@@ -1,0 +1,27 @@
+{
+  "root": "Monotonicity",
+  "challenge": "MonoChallenge",
+  "solution": "MonoSolution",
+  "theorems": [
+    "Monotonicity.theorem1_1",
+    "Monotonicity.theorem1_2",
+    "Monotonicity.theorem1_3",
+    "Monotonicity.theorem5_1",
+    "Monotonicity.IsSuperlevelAdmissible.absolutelyContinuousOnInterval",
+    "Monotonicity.IsSuperlevelAdmissible.ae_deriv_le",
+    "Monotonicity.IsSuperlevelAdmissible.exists_isODESolution",
+    "Monotonicity.IsSuperlevelAdmissible.isODESolution_le",
+    "Monotonicity.isoperimetricInequality_complex",
+    "Monotonicity.isoperimetricInequality_sphere",
+    "Monotonicity.isoperimetricInequality_upperHalfPlane",
+    "Monotonicity.norm_div_le_blochNorm",
+    "Monotonicity.theorem4_1",
+    "Monotonicity.blochNorm_le_blochNorm",
+    "Monotonicity.wehrl_entropy_bloch",
+    "Monotonicity.theorem4_2",
+    "Monotonicity.theorem4_3",
+    "Monotonicity.theorem5_2",
+    "Monotonicity.theorem5_3",
+    "Monotonicity.theorem5_4"
+  ]
+}

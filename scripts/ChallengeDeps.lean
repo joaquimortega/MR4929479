@@ -28,6 +28,9 @@ open Lean
 partial def sourceOf (n : Name) : CoreM (Option (Name × DeclarationRanges)) := do
   if let some r ← findDeclarationRanges? n then return some (n, r)
   if n.isAtomic || n.isAnonymous then return none
+  -- The parent can be private itself: look for it before the prefix `_private` is removed.
+  if isPrivateName n && !(privateToUserName n).isAtomic then
+    if let some r ← sourceOf n.getPrefix then return some r
   sourceOf (privateToUserName n).getPrefix
 
 /-- The constants in the type and the value of `c`. The proofs count: a definition can contain one, for
