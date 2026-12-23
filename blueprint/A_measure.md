@@ -59,9 +59,16 @@ Here `G>0` on `(0,b]`, so `g>0` on `(0,b)`, `G` is strictly increasing, `G(x) �
 - `setLIntegral_exp_le`: A3 with `invFunOn ν (Iio 0) s = t` for `s=ν t`, so `G̃(F(ν⁻¹s)) = G(q s)`; superlevel sets: `ν⁻¹(a) ≤ u ⟺ q(a)=e^{pν⁻¹(a)} ≤ e^{pu}`.
 
 ## Implementation notes (ODE, Crossing, Exponential)
-- `exists_isODESolution`: the frozen hypothesis `hst : s ≤ t` is not used (for `t < s` the interval `Icc s t` is empty and the statement holds too); it gives an unused-variable warning.
+- `exists_isODESolution`: the hypothesis `s ≤ t` was not used and has been removed.
 - ODE `exists_isODESolution`: `Ψ = invFunOn Φ (Icc a' b')`; continuity from strict monotonicity and surjectivity onto a neighbourhood.
 - `Crossing` begins with the layer-cake formula (`lintegral_setLIntegral_Iic_eq`, `setLIntegral_Iic_ofReal_of_hasDerivAt`, `lintegral_ofReal_comp_eq_of_hasDerivAt`, `sigmaFinite_of_measure_superlevel_lt_top`).
 - `G = ∫_0 g`: `g - g(b/2)` has a sign on each side of `b/2`, which gives integrability of `g` on `(0,b)`; then FTC inside and continuity at the ends.
 - `deriv G = g` a.e. on `(0,b)` follows from `IntervalIntegrable.ae_hasDerivAt_integral` (no Rademacher theorem needed).
 - In the comparison `κ = g(F t₁)`.
+
+## Implementation notes (Rearrangement)
+- `setLIntegral_le`: measurability of `Ω` was not used and has been removed.
+- The kernel is `k = F'·g(F)` with `g` the right derivative of `G`. Since `G > 0`, `g > 0` on `(0,b)` and `G = ∫_0 g` follows from FTC on compact subintervals and monotone convergence.
+- The layer cake for `∫_Ω G(F(u))` and for `profileIntegral` is one lemma (`lintegral_comp_eq_kernel`), applied to `m.restrict Ω` and to `ν⁻¹` on `massInterval a`.
+- Theorem 1.3 is used as `∫kμ ≤ ∫kν` (`kernel_mu_le_nu`): the right side of (1.6) is `∫G(F(ν⁻¹))`, by `extIntegral_eq_of_measure_eq` applied to `ν⁻¹`.
+- The private lemmas of `Crossing` on `F` (positivity, image of `Iic`) are proved again here.

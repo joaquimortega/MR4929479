@@ -215,7 +215,7 @@ theorem theorem5_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     refine measure_congr (eventuallyEqSet_iff.2 ?_)
     filter_upwards [hae] with x hx
     exact ⟨fun h ↦ ⟨hx, h⟩, And.right⟩
-  refine ⟨hcr.setLIntegral_le hF' hanti hbij hnorm hG hGc hG0 hGpos hΩ, fun h0 h1 ↦ ?_,
+  refine ⟨hcr.setLIntegral_le hF' hanti hbij hnorm hG hGc hG0 hGpos Ω, fun h0 h1 ↦ ?_,
     fun hlin h1 ↦ ?_, fun hlin h1 ↦ ?_⟩
   · simpa only [hreal] using
       hcr.setLIntegral_eq_iff hF' hanti hbij hnorm hG hGc hG0 hGpos hΩ h0 h1

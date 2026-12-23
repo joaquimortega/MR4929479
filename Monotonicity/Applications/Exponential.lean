@@ -196,7 +196,7 @@ theorem SingleCrossing.setLIntegral_exp_le (hK : 0 < K) (hcr : SingleCrossing m 
     simp only [mul_div_cancel_left₀ _ hK.ne', h3]
   refine ⟨?_, fun h0 h1 ↦ ?_, fun hlin h1 ↦ ?_, fun hlin h1 ↦ ?_⟩
   · have h := hcr.setLIntegral_le (G := fun x ↦ G (x / K)) hF hanti hbij hnorm hGv hGcv hGv0
-      hGvpos hΩ
+      hGvpos Ω
     simpa only [e, hbound] using h
   · have h := hcr.setLIntegral_eq_iff (G := fun x ↦ G (x / K)) hF hanti hbij hnorm hGv hGcv hGv0
       hGvpos hΩ h0 h1
