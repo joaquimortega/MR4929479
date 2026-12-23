@@ -51,20 +51,6 @@ variable [Nontrivial E] {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ} {h : 
 
 /-! ### The interval of the masses and the integral of `y / H(y)` -/
 
-/-- The interval `(0, V)` is open. -/
-private theorem isOpen_massInterval (V : ℝ≥0∞) : IsOpen (massInterval V) :=
-  isOpen_Ioi.inter (isOpen_Iio.preimage ENNReal.continuous_ofReal)
-
-/-- The interval `(0, V)` is order connected. -/
-private theorem ordConnected_massInterval (V : ℝ≥0∞) : (massInterval V).OrdConnected :=
-  ⟨fun _ hx _ hz _ hy ↦ ⟨hx.1.trans_le hy.1, (ENNReal.ofReal_le_ofReal hy.2).trans_lt hz.2⟩⟩
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
-/-- `y / H(y)` is continuous on `(0, |M|)`. -/
-private theorem continuousOn_div_h (hiso : IsoperimetricInequality I M h) :
-    ContinuousOn (fun y ↦ y / h y) (massInterval (volumeMeasure I M univ)) :=
-  continuousOn_id.div hiso.contDiffOn.continuousOn fun y hy ↦ (hiso.pos y hy).ne'
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- The function `y / H(y)` is integrable between two values of `(0, |M|)`. -/
 theorem IsoperimetricInequality.intervalIntegrable_div
@@ -72,8 +58,7 @@ theorem IsoperimetricInequality.intervalIntegrable_div
     (hx : x ∈ massInterval (volumeMeasure I M univ))
     (hy : y ∈ massInterval (volumeMeasure I M univ)) :
     IntervalIntegrable (fun y ↦ y / h y) volume x y :=
-  ((continuousOn_div_h hiso).mono
-    ((ordConnected_massInterval _).uIcc_subset hx hy)).intervalIntegrable
+  intervalIntegrable_weight hiso.contDiffOn.continuousOn hiso.pos hx hy
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- The integral of `y / H(y)` over an interval of `(0, |M|)` is not negative. -/
@@ -103,16 +88,6 @@ private theorem le_of_integral_div_h_le (hiso : IsoperimetricInequality I M h) {
   have := intervalIntegral.integral_interval_sub_left (hiso.intervalIntegrable_div ha hx)
     (hiso.intervalIntegrable_div ha hy)
   linarith
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
-/-- The derivative of the primitive of `y / H(y)` in `(0, |M|)`. -/
-private theorem hasDerivAt_integral_div_h (hiso : IsoperimetricInequality I M h) {a y : ℝ}
-    (ha : a ∈ massInterval (volumeMeasure I M univ))
-    (hy : y ∈ massInterval (volumeMeasure I M univ)) :
-    HasDerivAt (fun x ↦ ∫ z in a..x, z / h z) (y / h y) y :=
-  intervalIntegral.integral_hasDerivAt_right (hiso.intervalIntegrable_div ha hy)
-    ((continuousOn_div_h hiso).stronglyMeasurableAtFilter (isOpen_massInterval _) y hy)
-    ((continuousOn_div_h hiso).continuousAt ((isOpen_massInterval _).mem_nhds hy))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- A solution of (1.3) reaches no value near `|M|` in finite time: the integral of `y / H(y)`
@@ -308,9 +283,9 @@ private theorem IsSuperlevelAdmissible.sub_div_le_integral
   have hIcc : Icc (μ t) (μ s) ⊆ massInterval (volumeMeasure I M univ) :=
     (ordConnected_massInterval _).out hμt hV
   have hΦd : ∀ x ∈ Icc (μ t) (μ s), HasDerivAt Φ (x / h x) x := fun x hx ↦
-    hasDerivAt_integral_div_h hiso hμt (hIcc hx)
+    hasDerivAt_primitive hiso.contDiffOn.continuousOn hiso.pos hμt (hIcc hx)
   obtain ⟨C, hC⟩ := isCompact_Icc.exists_bound_of_continuousOn
-    ((continuousOn_div_h hiso).mono hIcc)
+    ((continuousOn_weight hiso.contDiffOn.continuousOn hiso.pos).mono hIcc)
   have hΦL : LipschitzOnWith C.toNNReal Φ (Icc (μ t) (μ s)) := by
     refine (convex_Icc _ _).lipschitzOnWith_of_nnNorm_hasDerivWithin_le
       (fun x hx ↦ (hΦd x hx).hasDerivWithinAt) fun x hx ↦ ?_
@@ -548,7 +523,7 @@ theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I M h
   have htmass := superlevelVolume_mem_massInterval hu ht hpos hlt
   set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
   have hΦd : HasDerivAt (Φ ∘ μ) (μ t / h (μ t) * deriv μ t) t :=
-    (hasDerivAt_integral_div_h hiso htmass htmass).comp t hd.hasDerivAt
+    (hasDerivAt_primitive hiso.contDiffOn.continuousOn hiso.pos htmass htmass).comp t hd.hasDerivAt
   have hslope : μ t / h (μ t) * deriv μ t ≤ -(1 / c) := by
     refine le_of_tendsto (hΦd.tendsto_slope.mono_left (nhdsLT_le_nhdsNE t)) ?_
     have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (volumeMeasure I M univ) :=

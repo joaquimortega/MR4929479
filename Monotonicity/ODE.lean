@@ -26,42 +26,42 @@ namespace Monotonicity
 variable {h : ℝ → ℝ} {c : ℝ} {V : ℝ≥0∞}
 
 /-- The interval `(0, V)` of masses is order connected. -/
-private lemma ordConnected_massInterval : (massInterval V).OrdConnected := by
+lemma ordConnected_massInterval (V : ℝ≥0∞) : (massInterval V).OrdConnected := by
   refine ⟨fun x hx y hy z hz ↦ ⟨hx.1.trans_le hz.1, ?_⟩⟩
   exact (ENNReal.ofReal_le_ofReal hz.2).trans_lt hy.2
 
 /-- The interval `(0, V)` of masses is open. -/
-private lemma isOpen_massInterval : IsOpen (massInterval V) :=
+lemma isOpen_massInterval (V : ℝ≥0∞) : IsOpen (massInterval V) :=
   (isOpen_lt continuous_const continuous_id).inter
     (isOpen_lt ENNReal.continuous_ofReal continuous_const)
 
 /-- The weight `y / h(y)` is continuous on `(0, V)`. -/
-private lemma continuousOn_weight (hh : ContinuousOn h (massInterval V))
+lemma continuousOn_weight (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) :
     ContinuousOn (fun y ↦ y / h y) (massInterval V) :=
   continuousOn_id.div hh fun x hx ↦ (hpos x hx).ne'
 
 /-- The weight `y / h(y)` is integrable between two points of `(0, V)`. -/
-private lemma intervalIntegrable_weight (hh : ContinuousOn h (massInterval V))
+lemma intervalIntegrable_weight (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b : ℝ} (ha : a ∈ massInterval V)
     (hb : b ∈ massInterval V) : IntervalIntegrable (fun y ↦ y / h y) volume a b :=
   ((continuousOn_weight hh hpos).mono
-    (ordConnected_massInterval.uIcc_subset ha hb)).intervalIntegrable
+    ((ordConnected_massInterval _).uIcc_subset ha hb)).intervalIntegrable
 
 /-- The derivative of `z ↦ ∫_a^z y / h(y) dy` is the weight. -/
-private lemma hasDerivAt_primitive (hh : ContinuousOn h (massInterval V))
+lemma hasDerivAt_primitive (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a x : ℝ} (ha : a ∈ massInterval V)
     (hx : x ∈ massInterval V) : HasDerivAt (fun z ↦ ∫ y in a..z, y / h y) (x / h x) x :=
   intervalIntegral.integral_hasDerivAt_right (intervalIntegrable_weight hh hpos ha hx)
-    ((continuousOn_weight hh hpos).stronglyMeasurableAtFilter isOpen_massInterval x hx)
-    ((continuousOn_weight hh hpos).continuousAt (isOpen_massInterval.mem_nhds hx))
+    ((continuousOn_weight hh hpos).stronglyMeasurableAtFilter (isOpen_massInterval _) x hx)
+    ((continuousOn_weight hh hpos).continuousAt ((isOpen_massInterval _).mem_nhds hx))
 
 /-- The primitive of the weight `y / h(y)` increases strictly on `(0, V)`. -/
 private lemma strictMonoOn_primitive (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a : ℝ} (ha : a ∈ massInterval V) :
     StrictMonoOn (fun z ↦ ∫ y in a..z, y / h y) (massInterval V) := by
   intro x hx z hz hxz
-  have hsub : Icc x z ⊆ massInterval V := ordConnected_massInterval.out hx hz
+  have hsub : Icc x z ⊆ massInterval V := (ordConnected_massInterval _).out hx hz
   have hint := intervalIntegrable_weight hh hpos hx hz
   have h1 : 0 < ∫ y in x..z, y / h y :=
     intervalIntegral.intervalIntegral_pos_of_pos_on hint
@@ -109,7 +109,7 @@ theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterv
   push Not at hle
   have h3 : 0 ≤ ∫ y in (g s)..(g t), y / h y :=
     intervalIntegral.integral_nonneg hle fun y hy ↦ by
-      have hy' := ordConnected_massInterval.out (hgV s hs) (hgV t ht) hy
+      have hy' := (ordConnected_massInterval _).out (hgV s hs) (hgV t ht) hy
       exact (div_pos hy'.1 (hpos y hy')).le
   rw [intervalIntegral.integral_symm] at h1
   linarith
@@ -134,13 +134,13 @@ theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (htime : (t - s) / c ≤ ∫ y in a..b, y / h y) :
     ∃ g : ℝ → ℝ, g t = a ∧ IsODESolution h c g (Icc s t) ∧
       ∀ r ∈ Icc s t, a ≤ g r ∧ g r ≤ b := by
-  have hJ : IsOpen (massInterval V) := isOpen_massInterval
+  have hJ : IsOpen (massInterval V) := isOpen_massInterval V
   obtain ⟨a', ha'a, ha'⟩ : ∃ a' < a, a' ∈ massInterval V :=
     Eventually.exists_lt (hJ.mem_nhds ha)
   obtain ⟨b', hbb', hb'⟩ : ∃ b' > b, b' ∈ massInterval V :=
     Eventually.exists_gt (hJ.mem_nhds hb)
   set Φ : ℝ → ℝ := fun z ↦ ∫ y in a..z, y / h y
-  have hsub : Icc a' b' ⊆ massInterval V := ordConnected_massInterval.out ha' hb'
+  have hsub : Icc a' b' ⊆ massInterval V := (ordConnected_massInterval _).out ha' hb'
   have hmono : StrictMonoOn Φ (Icc a' b') := (strictMonoOn_primitive hh hpos ha).mono hsub
   have hcont : ContinuousOn Φ (Icc a' b') := fun x hx ↦
     (hasDerivAt_primitive hh hpos ha (hsub hx)).continuousAt.continuousWithinAt
@@ -221,7 +221,7 @@ theorem IsODESolution.surjOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     have ht₁0 : t₁ < t₀ := by linarith
     set C := ∫ y in (g t₁)..x, y / h y
     have hC0 : 0 ≤ C := intervalIntegral.integral_nonneg (hcon t₁ ht₁0).le fun y hy ↦ by
-      have hy' := ordConnected_massInterval.out (hgV t₁ ht₁0) hx hy
+      have hy' := (ordConnected_massInterval _).out (hgV t₁ ht₁0) hx hy
       exact (div_pos hy'.1 (hpos y hy')).le
     set s := t₁ - c * (C + 1) with hs
     have hst : s < t₁ := by
