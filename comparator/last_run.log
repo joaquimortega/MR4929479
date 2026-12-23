@@ -1,47 +1,37 @@
-=== part: theorem1_1,theorem1_2,theorem1_3,theorem5_1,IsSuperlevelAdmissible.absolutelyContinuousOnInterval,IsSuperlevelAdmissible.ae_deriv_le,IsSuperlevelAdmissible.exists_isODESolution,IsSuperlevelAdmissible.isODESolution_le,isoperimetricInequality_complex,isoperimetricInequality_sphere,isoperimetricInequality_upperHalfPlane,theorem4_2,theorem4_3,theorem5_3,theorem5_4
 Resolving dependencies
 Building MonoChallenge
 ⚠ [18399/18401] Replayed MonoChallenge
-warning: MonoChallenge.lean:651:8: declaration uses `sorry`
-warning: MonoChallenge.lean:693:8: declaration uses `sorry`
-warning: MonoChallenge.lean:703:8: declaration uses `sorry`
-warning: MonoChallenge.lean:713:8: declaration uses `sorry`
-warning: MonoChallenge.lean:755:8: declaration uses `sorry`
-warning: MonoChallenge.lean:767:8: declaration uses `sorry`
-warning: MonoChallenge.lean:781:8: declaration uses `sorry`
-warning: MonoChallenge.lean:804:8: declaration uses `sorry`
-warning: MonoChallenge.lean:858:8: declaration uses `sorry`
-warning: MonoChallenge.lean:897:8: declaration uses `sorry`
+warning: MonoChallenge.lean:654:8: declaration uses `sorry`
+warning: MonoChallenge.lean:696:8: declaration uses `sorry`
+warning: MonoChallenge.lean:706:8: declaration uses `sorry`
+warning: MonoChallenge.lean:716:8: declaration uses `sorry`
+warning: MonoChallenge.lean:758:8: declaration uses `sorry`
+warning: MonoChallenge.lean:770:8: declaration uses `sorry`
+warning: MonoChallenge.lean:784:8: declaration uses `sorry`
+warning: MonoChallenge.lean:807:8: declaration uses `sorry`
+warning: MonoChallenge.lean:861:8: declaration uses `sorry`
+warning: MonoChallenge.lean:900:8: declaration uses `sorry`
 warning: MonoChallenge.lean:904:8: declaration uses `sorry`
-warning: MonoChallenge.lean:917:8: declaration uses `sorry`
-warning: MonoChallenge.lean:925:8: declaration uses `sorry`
-warning: MonoChallenge.lean:935:8: declaration uses `sorry`
-warning: MonoChallenge.lean:976:8: declaration uses `sorry`
-warning: MonoChallenge.lean:1008:8: declaration uses `sorry`
+warning: MonoChallenge.lean:909:8: declaration uses `sorry`
+warning: MonoChallenge.lean:916:8: declaration uses `sorry`
+warning: MonoChallenge.lean:929:8: declaration uses `sorry`
+warning: MonoChallenge.lean:937:8: declaration uses `sorry`
+warning: MonoChallenge.lean:947:8: declaration uses `sorry`
+warning: MonoChallenge.lean:988:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1017:8: declaration uses `sorry`
 warning: MonoChallenge.lean:1021:8: declaration uses `sorry`
-warning: MonoChallenge.lean:1068:8: declaration uses `sorry`
-warning: MonoChallenge.lean:1103:8: declaration uses `sorry`
-warning: MonoChallenge.lean:1117:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1029:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1042:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1089:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1123:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1151:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1158:8: declaration uses `sorry`
+warning: MonoChallenge.lean:1172:8: declaration uses `sorry`
 Build completed successfully (18401 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, Monotonicity.theorem1_1, Monotonicity.theorem1_2, Monotonicity.theorem1_3, Monotonicity.theorem5_1, Monotonicity.IsSuperlevelAdmissible.absolutelyContinuousOnInterval, Monotonicity.IsSuperlevelAdmissible.ae_deriv_le, Monotonicity.IsSuperlevelAdmissible.exists_isODESolution, Monotonicity.IsSuperlevelAdmissible.isODESolution_le, Monotonicity.isoperimetricInequality_complex, Monotonicity.isoperimetricInequality_sphere, Monotonicity.isoperimetricInequality_upperHalfPlane, Monotonicity.theorem4_2, Monotonicity.theorem4_3, Monotonicity.theorem5_3, Monotonicity.theorem5_4, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MonoChallenge
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, Monotonicity.theorem1_1, Monotonicity.theorem1_2, Monotonicity.theorem1_3, Monotonicity.theorem5_1, Monotonicity.IsSuperlevelAdmissible.absolutelyContinuousOnInterval, Monotonicity.IsSuperlevelAdmissible.ae_deriv_le, Monotonicity.IsSuperlevelAdmissible.exists_isODESolution, Monotonicity.IsSuperlevelAdmissible.isODESolution_le, Monotonicity.isoperimetricInequality_complex, Monotonicity.isoperimetricInequality_sphere, Monotonicity.isoperimetricInequality_upperHalfPlane, Monotonicity.norm_div_le_blochNorm, Monotonicity.natDegree_blochState_le, Monotonicity.blochNorm_blochState, Monotonicity.theorem4_1, Monotonicity.blochNorm_le_blochNorm, Monotonicity.wehrl_entropy_bloch, Monotonicity.differentiable_glauberState, Monotonicity.isGlauberNormalized_glauberState, Monotonicity.theorem4_2, Monotonicity.differentiableOn_discState, Monotonicity.isDiscNormalized_discState, Monotonicity.theorem4_3, Monotonicity.theorem5_2, Monotonicity.theorem5_3, Monotonicity.theorem5_4, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MonoChallenge
 Building MonoSolution
-⚠ [21346/21640] Replayed Monotonicity.Applications.BlochModel
-warning: Monotonicity/Applications/BlochModel.lean:33:9: declaration uses `sorry`
-warning: Monotonicity/Applications/BlochModel.lean:44:8: declaration uses `sorry`
-warning: Monotonicity/Applications/BlochModel.lean:50:8: declaration uses `sorry`
-warning: Monotonicity/Applications/BlochModel.lean:58:8: declaration uses `sorry`
-⚠ [21388/21640] Replayed Monotonicity.Applications.Bloch
-warning: Monotonicity/Applications/Bloch.lean:32:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:36:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:41:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:47:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:56:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:69:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:77:8: declaration uses `sorry`
-warning: Monotonicity/Applications/Bloch.lean:87:8: declaration uses `sorry`
-Build completed successfully (21640 jobs).
-Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, Monotonicity.theorem1_1, Monotonicity.theorem1_2, Monotonicity.theorem1_3, Monotonicity.theorem5_1, Monotonicity.IsSuperlevelAdmissible.absolutelyContinuousOnInterval, Monotonicity.IsSuperlevelAdmissible.ae_deriv_le, Monotonicity.IsSuperlevelAdmissible.exists_isODESolution, Monotonicity.IsSuperlevelAdmissible.isODESolution_le, Monotonicity.isoperimetricInequality_complex, Monotonicity.isoperimetricInequality_sphere, Monotonicity.isoperimetricInequality_upperHalfPlane, Monotonicity.theorem4_2, Monotonicity.theorem4_3, Monotonicity.theorem5_3, Monotonicity.theorem5_4, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MonoSolution
+Build completed successfully (21644 jobs).
+Exporting #[Quot, Quot.mk, Quot.lift, Quot.ind, Monotonicity.theorem1_1, Monotonicity.theorem1_2, Monotonicity.theorem1_3, Monotonicity.theorem5_1, Monotonicity.IsSuperlevelAdmissible.absolutelyContinuousOnInterval, Monotonicity.IsSuperlevelAdmissible.ae_deriv_le, Monotonicity.IsSuperlevelAdmissible.exists_isODESolution, Monotonicity.IsSuperlevelAdmissible.isODESolution_le, Monotonicity.isoperimetricInequality_complex, Monotonicity.isoperimetricInequality_sphere, Monotonicity.isoperimetricInequality_upperHalfPlane, Monotonicity.norm_div_le_blochNorm, Monotonicity.natDegree_blochState_le, Monotonicity.blochNorm_blochState, Monotonicity.theorem4_1, Monotonicity.blochNorm_le_blochNorm, Monotonicity.wehrl_entropy_bloch, Monotonicity.differentiable_glauberState, Monotonicity.isGlauberNormalized_glauberState, Monotonicity.theorem4_2, Monotonicity.differentiableOn_discState, Monotonicity.isDiscNormalized_discState, Monotonicity.theorem4_3, Monotonicity.theorem5_2, Monotonicity.theorem5_3, Monotonicity.theorem5_4, propext, Quot.sound, Classical.choice, Nat.add, Nat.sub, Nat.mul, Nat.pow, Nat.gcd, Nat.div, Nat.mod, Nat.beq, Nat.ble, Nat.land, Nat.lor, Nat.xor, Nat.shiftLeft, Nat.shiftRight, String.ofList, Char.ofNat, List, eagerReduce, Nat, String, String.mk, Char, optParam, autoParam, semiOutParam, outParam] from MonoSolution
 Running Lean default kernel on solution
 Lean default kernel accepts the solution
 Your solution is okay!
-=== exit 0

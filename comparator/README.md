@@ -17,5 +17,5 @@ scripts/check_constants.sh
 scripts/run_comparator.sh
 ```
 
-The third command is a quick comparison of the constants of the two files. The last one runs all the theorems together (12 GB of memory, about 12 minutes). `scripts/KernelProfile.lean` finds the proofs that are expensive for the kernel.
+The third command is a quick comparison of the constants of the two files. The last one runs all the theorems together (12 GB of memory, about 10 minutes). `scripts/KernelProfile.lean` finds the proofs that are expensive for the kernel.
 `lake comparator` needs `bubblewrap`; the wrapper `scripts/bwrap-pkgs` is only needed when `.lake/packages` has symbolic links to directories outside the project.
