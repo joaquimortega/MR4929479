@@ -11,8 +11,9 @@ public import Monotonicity.Defs
 # The differential equation (1.3)
 
 The equation `g' = -h(g) / (c g)` is separable: `∫ y / h(y) dy` between two values of a solution is
-the time between them, divided by `c`. This gives existence, uniqueness, comparison and the
-continuous dependence on the data.
+the time between them, divided by `c`. Since this primitive increases strictly, a solution
+decreases, it is determined by one value, and it is obtained by inverting the primitive. A solution
+on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0, V)`.
 -/
 
 @[expose] public section
@@ -24,25 +25,30 @@ namespace Monotonicity
 
 variable {h : ℝ → ℝ} {c : ℝ} {V : ℝ≥0∞}
 
+/-- The interval `(0, V)` of masses is order connected. -/
 private lemma ordConnected_massInterval : (massInterval V).OrdConnected := by
   refine ⟨fun x hx y hy z hz ↦ ⟨hx.1.trans_le hz.1, ?_⟩⟩
   exact (ENNReal.ofReal_le_ofReal hz.2).trans_lt hy.2
 
+/-- The interval `(0, V)` of masses is open. -/
 private lemma isOpen_massInterval : IsOpen (massInterval V) :=
   (isOpen_lt continuous_const continuous_id).inter
     (isOpen_lt ENNReal.continuous_ofReal continuous_const)
 
+/-- The weight `y / h(y)` is continuous on `(0, V)`. -/
 private lemma continuousOn_weight (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) :
     ContinuousOn (fun y ↦ y / h y) (massInterval V) :=
   continuousOn_id.div hh fun x hx ↦ (hpos x hx).ne'
 
+/-- The weight `y / h(y)` is integrable between two points of `(0, V)`. -/
 private lemma intervalIntegrable_weight (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b : ℝ} (ha : a ∈ massInterval V)
     (hb : b ∈ massInterval V) : IntervalIntegrable (fun y ↦ y / h y) volume a b :=
   ((continuousOn_weight hh hpos).mono
     (ordConnected_massInterval.uIcc_subset ha hb)).intervalIntegrable
 
+/-- The derivative of `z ↦ ∫_a^z y / h(y) dy` is the weight. -/
 private lemma hasDerivAt_primitive (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a x : ℝ} (ha : a ∈ massInterval V)
     (hx : x ∈ massInterval V) : HasDerivAt (fun z ↦ ∫ y in a..z, y / h y) (x / h x) x :=
@@ -50,6 +56,7 @@ private lemma hasDerivAt_primitive (hh : ContinuousOn h (massInterval V))
     ((continuousOn_weight hh hpos).stronglyMeasurableAtFilter isOpen_massInterval x hx)
     ((continuousOn_weight hh hpos).continuousAt (isOpen_massInterval.mem_nhds hx))
 
+/-- The primitive of the weight `y / h(y)` increases strictly on `(0, V)`. -/
 private lemma strictMonoOn_primitive (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a : ℝ} (ha : a ∈ massInterval V) :
     StrictMonoOn (fun z ↦ ∫ y in a..z, y / h y) (massInterval V) := by
@@ -63,7 +70,7 @@ private lemma strictMonoOn_primitive (hh : ContinuousOn h (massInterval V))
         exact div_pos hy'.1 (hpos y hy')) hxz
   have h2 := intervalIntegral.integral_add_adjacent_intervals
     (intervalIntegrable_weight hh hpos ha hx) hint
-  simp only
+  dsimp only
   linarith
 
 /-- The integral `∫ y / h(y) dy` between two values of a solution of (1.3) is the time between them,

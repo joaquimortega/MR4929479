@@ -14,6 +14,11 @@ import AnalysisToolkit.Complex.Polar
 
 The value of `|f|ᵖ` at the centre is at most its mean for a radial probability density, with
 equality only if `f` is constant.
+
+The inequality is the sub-mean value inequality on circles, integrated in polar coordinates. In the
+case of equality, the inequality for `|f|^(p/2)` shows that this function has variance zero for the
+probability measure `ρ dA`; so `|f|` is constant, and `f` is constant by the maximum modulus
+principle. The paper uses the case of equality of this estimate for the coherent states.
 -/
 
 @[expose] public section
@@ -23,6 +28,7 @@ open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity
 
+/-- The disc `|z| < R`, with `R ∈ [0, ∞]`, is open. -/
 private lemma isOpen_setOf_enorm_lt (R : ℝ≥0∞) : IsOpen {z : ℂ | ‖z‖ₑ < R} :=
   isOpen_lt continuous_eNorm continuous_const
 

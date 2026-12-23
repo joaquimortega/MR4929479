@@ -17,6 +17,18 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 Theorems 4.2 and 5.3 of the paper, for the Bargmann-Fock spaces. The constant in the normalization
 is `pα / (2π)`; the paper has `pα / π`, a misprint.
+
+The function `u = log (|f| exp(-α|z|²/2))` satisfies `Δu = -2α` where `f ≠ 0`, so Theorem 1.2 and
+the isoperimetric inequality of the plane give the crossing property of its distribution function
+with that of the coherent states, `-2πt/α`. Theorems 4.2 and 5.3 then follow from the theorems for
+`F(t) = K exp(p t)`; the equality cases use the rigidity in the sub-mean value property.
+
+## Deviations from the paper
+
+* Theorem 4.2 does not assume that `G` is continuous at the end points; the uniqueness needs the
+  continuity at `1`.
+* Theorem 5.3 does not exclude linear `G` when `Ω` has full measure: then there is equality for
+  every `f`.
 -/
 
 @[expose] public section
@@ -39,14 +51,17 @@ def IsGlauberNormalized (α p : ℝ) (f : ℂ → ℂ) : Prop :=
 
 /-! ### Elementary facts -/
 
+/-- The density is nonnegative. -/
 private lemma glauberDensity_nonneg (α p : ℝ) (f : ℂ → ℂ) (z : ℂ) : 0 ≤ glauberDensity α p f z := by
   unfold glauberDensity; positivity
 
+/-- The density of an entire function is continuous. -/
 private lemma continuous_glauberDensity (hp : 0 < p) (hf : Differentiable ℂ f) :
     Continuous (glauberDensity α p f) := by
   have := hf.continuous
   exact Continuous.rpow_const (by fun_prop) fun _ ↦ Or.inr hp.le
 
+/-- Where `f ≠ 0`, the density is `exp(p u)`. -/
 private lemma glauberDensity_eq_exp {z : ℂ} (hz : f z ≠ 0) :
     glauberDensity α p f z = Real.exp (p * glauberLog α f z) := by
   have h0 : 0 < ‖f z‖ := norm_pos_iff.2 hz
@@ -55,10 +70,12 @@ private lemma glauberDensity_eq_exp {z : ℂ} (hz : f z ≠ 0) :
   congr 1
   ring
 
+/-- The density vanishes at the zeros of `f`. -/
 private lemma glauberDensity_eq_zero (hp : 0 < p) {z : ℂ} (hz : f z = 0) :
     glauberDensity α p f z = 0 := by
   simp [glauberDensity, hz, Real.zero_rpow hp.ne']
 
+/-- A normalized function is not zero. -/
 private lemma ne_zero_of_isGlauberNormalized (hp : 0 < p) (hnorm : IsGlauberNormalized α p f) :
     f ≠ 0 := by
   intro h
@@ -66,6 +83,7 @@ private lemma ne_zero_of_isGlauberNormalized (hp : 0 < p) (hnorm : IsGlauberNorm
     funext z; exact glauberDensity_eq_zero hp (by simp [h])
   simp [IsGlauberNormalized, h0] at hnorm
 
+/-- A nonzero entire function vanishes only on a null set. -/
 private lemma ae_ne_zero (hf : Differentiable ℂ f) (hf0 : f ≠ 0) : ∀ᵐ z, f z ≠ 0 := by
   have han : AnalyticOnNhd ℂ f univ := fun z _ ↦ hf.analyticAt z
   have hcod : f ⁻¹' {0}ᶜ ∈ codiscrete ℂ := by
@@ -75,15 +93,23 @@ private lemma ae_ne_zero (hf : Differentiable ℂ f) (hf0 : f ≠ 0) : ∀ᵐ z,
   rw [Measure.restrict_univ] at h
   exact h hcod
 
+/-- For a nonzero entire function, the density is `exp(p u)` almost everywhere. -/
 private lemma glauberDensity_ae_eq_exp (hf : Differentiable ℂ f) (hf0 : f ≠ 0) :
     ∀ᵐ z, glauberDensity α p f z = Real.exp (p * glauberLog α f z) :=
   (ae_ne_zero hf hf0).mono fun _ hz ↦ glauberDensity_eq_exp hz
 
-private lemma aemeasurable_glauberLog (hf : Differentiable ℂ f) :
+/-- The function `u = log (|f| exp(-α|z|²/2))` is measurable. -/
+private lemma measurable_glauberLog (hf : Differentiable ℂ f) :
     Measurable (glauberLog α f) := by
   have := hf.continuous.measurable
   unfold glauberLog
   fun_prop
+
+/-- The density of a normalized function is integrable. -/
+private lemma integrable_of_isGlauberNormalized (hnorm : IsGlauberNormalized α p f) :
+    Integrable (glauberDensity α p f) := by
+  by_contra h
+  simp [IsGlauberNormalized, integral_undef h] at hnorm
 
 /-! ### The coherent states -/
 
@@ -92,24 +118,28 @@ theorem differentiable_glauberState (α : ℝ) (a : ℂ) : Differentiable ℂ (g
   unfold glauberState
   fun_prop
 
+/-- The coherent states have no zeros. -/
 private lemma glauberState_ne_zero (α : ℝ) (a z : ℂ) : glauberState α a z ≠ 0 :=
   Complex.exp_ne_zero _
 
+/-- The weighted modulus of a coherent state is a Gaussian centred at `a`. -/
 private lemma norm_glauberState_mul_exp (α : ℝ) (a z : ℂ) :
     ‖glauberState α a z‖ * Real.exp (-α * ‖z‖ ^ 2 / 2) = Real.exp (-α * ‖z - a‖ ^ 2 / 2) := by
   rw [glauberState, Complex.norm_exp, ← Real.exp_add]
   congr 1
-  simp only [Complex.sq_norm, Complex.normSq_apply]
-  simp [← Complex.ofReal_pow, Complex.mul_re, Complex.mul_im]
-  simp only [Complex.sq_norm, Complex.normSq_apply]
+  simp only [← Complex.ofReal_pow, Complex.sq_norm, Complex.normSq_apply, Complex.sub_re,
+    Complex.sub_im, Complex.mul_re, Complex.mul_im, Complex.div_ofNat_re, Complex.ofReal_re,
+    Complex.ofReal_im, Complex.conj_re, Complex.conj_im]
   ring
 
+/-- The density of a coherent state is a Gaussian centred at `a`. -/
 private lemma glauberDensity_glauberState (α p : ℝ) (a z : ℂ) :
     glauberDensity α p (glauberState α a) z = Real.exp (-(p * α / 2) * ‖z - a‖ ^ 2) := by
   rw [glauberDensity, norm_glauberState_mul_exp, ← Real.exp_mul]
   congr 1
   ring
 
+/-- The function `u` of a coherent state is `-α|z - a|²/2`. -/
 private lemma glauberLog_glauberState (α : ℝ) (a z : ℂ) :
     glauberLog α (glauberState α a) z = -(α / 2) * ‖z - a‖ ^ 2 := by
   have h := congrArg Real.log (norm_glauberState_mul_exp α a z)
@@ -118,6 +148,7 @@ private lemma glauberLog_glauberState (α : ℝ) (a z : ℂ) :
   rw [glauberLog]
   linear_combination h
 
+/-- The integral of the Gaussian `exp(-b|z - a|²)` over the plane is `π / b`. -/
 private lemma integral_exp_neg_mul_norm_sub_sq {b : ℝ} (hb : 0 < b) (a : ℂ) :
     ∫ z : ℂ, Real.exp (-b * ‖z - a‖ ^ 2) = Real.pi / b := by
   rw [integral_sub_right_eq_self (fun z : ℂ ↦ Real.exp (-b * ‖z‖ ^ 2)),
@@ -132,6 +163,7 @@ theorem isGlauberNormalized_glauberState (hα : 0 < α) (hp : 0 < p) (a : ℂ) :
   rw [integral_exp_neg_mul_norm_sub_sq (by positivity)]
   field_simp
 
+/-- For a coherent state, the set `{u ≥ t}` is a disc of area `-2πt/α`. -/
 private lemma volume_setOf_le_glauberLog_state (hα : 0 < α) (a : ℂ) {t : ℝ} (ht : t ≤ 0) :
     volume {z | t ≤ glauberLog α (glauberState α a) z} =
       ENNReal.ofReal (-2 * Real.pi * t / α) := by
@@ -155,18 +187,15 @@ private lemma ofReal_pi_mul_glauberDensity_le (hα : 0 < α) (hp : 0 < p) (hf : 
     ENNReal.ofReal (Real.pi * glauberDensity α p f z) ≤
       ENNReal.ofReal (Real.exp (p * α / 2)) *
         ∫⁻ w in ball z 1, ENNReal.ofReal (glauberDensity α p f w) := by
-  set g : ℂ → ℂ := fun w ↦
-    f w * Complex.exp (-(α : ℂ) * starRingEnd ℂ z * w + α * ‖z‖ ^ 2 / 2) with hg
-  have hgd : Differentiable ℂ g := by rw [hg]; fun_prop
+  set g : ℂ → ℂ := fun w ↦ f w / glauberState α z w
+  have hgd : Differentiable ℂ g :=
+    hf.div (differentiable_glauberState α z) (glauberState_ne_zero α z)
   have hng (w : ℂ) : ‖g w‖ =
       ‖f w‖ * Real.exp (-α * ‖w‖ ^ 2 / 2) * Real.exp (α * ‖w - z‖ ^ 2 / 2) := by
-    simp only [hg, norm_mul, Complex.norm_exp]
-    conv_rhs => rw [mul_assoc, ← Real.exp_add]
-    congr 2
-    simp only [Complex.sq_norm, Complex.normSq_apply]
-    simp [← Complex.ofReal_pow, Complex.mul_re, Complex.mul_im]
-    simp only [Complex.sq_norm, Complex.normSq_apply]
-    ring
+    have h := norm_glauberState_mul_exp α z w
+    have h0 := norm_ne_zero_iff.2 (glauberState_ne_zero α z w)
+    rw [show α * ‖w - z‖ ^ 2 / 2 = -(-α * ‖w - z‖ ^ 2 / 2) by ring, Real.exp_neg, ← h, norm_div]
+    field_simp
   have h1 := AnalysisToolkit.ofReal_pi_mul_sq_mul_norm_rpow_le_setLIntegral_ball
     (a := z) (r := 1) one_pos hgd.differentiableOn hp.le
   have h2 : ‖g z‖ ^ p = glauberDensity α p f z := by
@@ -214,6 +243,7 @@ theorem tendsto_glauberDensity (hα : 0 < α) (hp : 0 < p) (hf : Differentiable 
   rw [div_mul_eq_mul_div, le_div_iff₀ Real.pi_pos, mul_comm]
   exact h
 
+/-- The Laplacian of `|z|²` in the plane is `4`. -/
 private lemma laplacian_norm_sq_complex (z : ℂ) : Δ (fun w : ℂ ↦ ‖w‖ ^ 2) z = 4 := by
   have h1 : fderiv ℝ (fun w : ℂ ↦ ‖w‖ ^ 2) = fun x ↦ (2 • innerSL ℝ : ℂ →L[ℝ] ℂ →L[ℝ] ℝ) x := by
     funext x
@@ -227,6 +257,7 @@ private lemma laplacian_norm_sq_complex (z : ℂ) : Δ (fun w : ℂ ↦ ‖w‖ 
   simp only [h2, norm_one, Complex.norm_I]
   norm_num
 
+/-- Where `f ≠ 0`, the function `u` is of class `C²` and `Δu = -2α`. -/
 private lemma laplaceBeltrami_glauberLog (hf : Differentiable ℂ f) {z : ℂ} (hz : f z ≠ 0) :
     ContDiffAt ℝ 2 (glauberLog α f) z ∧
       laplaceBeltrami 𝓘(ℝ, ℂ) (glauberLog α f) z = -(2 * α) := by
@@ -300,6 +331,7 @@ theorem singleCrossing_glauberLog (hα : 0 < α) (hp : 0 < p) (hf : Differentiab
 
 /-! ### The normalized functions -/
 
+/-- `F(t) = (pα/2π) exp(p t)` and `ν(t) = -2πt/α` satisfy the assumptions of Theorem 1.3. -/
 private lemma isNormalizedProfile_glauber (hα : 0 < α) (hp : 0 < p) :
     IsNormalizedProfile (fun t ↦ p * α / (2 * Real.pi) * Real.exp (p * t))
       (fun t ↦ -2 * Real.pi * t / α) 0 := by
@@ -321,20 +353,19 @@ private lemma isNormalizedProfile_glauber (hα : 0 < α) (hp : 0 < p) :
       field_simp
     have hgamma : ∫ x in Ioi (0 : ℝ), x * Real.exp (-(p * x)) = (1 / p) ^ 2 := by
       have h := Real.integral_rpow_mul_exp_neg_mul_Ioi two_pos hp
-      norm_num [Real.Gamma_two] at h
-      simpa [one_div, inv_pow] using h
+      simpa only [show (2 : ℝ) - 1 = 1 by norm_num, Real.rpow_one, Real.rpow_two,
+        Real.Gamma_two, mul_one] using h
     simp_rw [hd]
     rw [integral_const_mul, ← integral_Iic_eq_integral_Iio,
       integral_comp_neg_Iic 0 (fun x ↦ x * Real.exp (-(p * x))), neg_zero, hgamma]
     field_simp
 
+/-- The normalization of `f` in the form `∫ F(u) = 1`. -/
 private lemma lintegral_exp_glauberLog (hα : 0 < α) (hp : 0 < p) (hf : Differentiable ℂ f)
     (hnorm : IsGlauberNormalized α p f) :
     ∫⁻ z, ENNReal.ofReal (p * α / (2 * Real.pi) * Real.exp (p * glauberLog α f z)) = 1 := by
   have hK : 0 < p * α / (2 * Real.pi) := by positivity
-  have hint : Integrable (glauberDensity α p f) := by
-    by_contra h
-    simp [IsGlauberNormalized, integral_undef h] at hnorm
+  have hint := integrable_of_isGlauberNormalized hnorm
   have hae := glauberDensity_ae_eq_exp (α := α) (p := p) hf
     (ne_zero_of_isGlauberNormalized hp hnorm)
   rw [← ofReal_integral_eq_lintegral_ofReal, integral_const_mul,
@@ -342,12 +373,12 @@ private lemma lintegral_exp_glauberLog (hα : 0 < α) (hp : 0 < p) (hf : Differe
   · exact (hint.congr hae).const_mul _
   · exact Eventually.of_forall fun z ↦ mul_nonneg hK.le (Real.exp_pos _).le
 
+/-- The crossing property for normalized functions. -/
 private lemma singleCrossing_of_isGlauberNormalized (hα : 0 < α) (hp : 0 < p)
     (hf : Differentiable ℂ f) (hnorm : IsGlauberNormalized α p f) :
-    SingleCrossing volume (glauberLog α f) (fun t ↦ -2 * Real.pi * t / α) 0 := by
-  refine singleCrossing_glauberLog hα hp hf (ne_zero_of_isGlauberNormalized hp hnorm) ?_
-  by_contra h
-  simp [IsGlauberNormalized, integral_undef h] at hnorm
+    SingleCrossing volume (glauberLog α f) (fun t ↦ -2 * Real.pi * t / α) 0 :=
+  singleCrossing_glauberLog hα hp hf (ne_zero_of_isGlauberNormalized hp hnorm)
+    (integrable_of_isGlauberNormalized hnorm)
 
 /-- The pointwise bound for normalized functions. -/
 theorem glauberDensity_le_one (hα : 0 < α) (hp : 0 < p) (hf : Differentiable ℂ f)
@@ -374,9 +405,7 @@ theorem exists_eq_glauberState (hα : 0 < α) (hp : 0 < p) (hf : Differentiable 
   have hK : 0 < p * α / (2 * Real.pi) := by positivity
   set d := glauberDensity α p f with hd
   have hdc : Continuous d := continuous_glauberDensity hp hf
-  have hint : Integrable d := by
-    by_contra hi
-    simp [IsGlauberNormalized, ← hd, integral_undef hi] at hnorm
+  have hint : Integrable d := integrable_of_isGlauberNormalized hnorm
   have hf0 := ne_zero_of_isGlauberNormalized hp hnorm
   -- the density takes the values close to `1`
   have hex (t : ℝ) (ht : t < 0) : ∃ z, Real.exp (p * t) ≤ d z := by
@@ -462,7 +491,8 @@ theorem exists_eq_glauberState (hα : 0 < α) (hp : 0 < p) (hf : Differentiable 
 
 /-! ### Convex functions without continuity at the end points -/
 
-/-- A convex function on `[0, 1]` has a limit at `0` from the right, at most its value at `0`. -/
+/-- A convex function on `[0, 1]` has a limit at `0` from the right, which is at most its value at
+`0`. -/
 private lemma exists_tendsto_nhdsGT_of_convexOn {G : ℝ → ℝ} (hG : ConvexOn ℝ (Icc 0 1) G) :
     ∃ L, Tendsto G (𝓝[>] 0) (𝓝 L) ∧ L ≤ G 0 := by
   set k := (G (3 / 4) - G (1 / 2)) / (3 / 4 - 1 / 2) with hk
@@ -513,7 +543,8 @@ private lemma exists_tendsto_nhdsGT_of_convexOn {G : ℝ → ℝ} (hG : ConvexOn
   filter_upwards [Ioo_mem_nhdsGT (zero_lt_one' ℝ)] with x hx
   exact hle x (Ioo_subset_Icc_self hx)
 
-/-- The continuous convex function on `[0, 1]` which is equal to `G` in the interior. -/
+/-- A convex function on `[0, 1]` agrees in the interior with a continuous convex function, whose
+values at the end points are not larger. -/
 private lemma exists_continuous_convexOn {G : ℝ → ℝ} (hG : ConvexOn ℝ (Icc 0 1) G) :
     ∃ H : ℝ → ℝ, ConvexOn ℝ (Icc 0 1) H ∧ ContinuousOn H (Icc 0 1) ∧ EqOn H G (Ioo 0 1) ∧
       H 0 ≤ G 0 ∧ H 1 ≤ G 1 := by
@@ -585,7 +616,8 @@ private lemma exists_continuous_convexOn {G : ℝ → ℝ} (hG : ConvexOn ℝ (I
   rw [hHG (hφI hcomb hε), hHG (hφI hx hε), hHG (hφI hy hε), he]
   exact hG.2 (Ioo_subset_Icc_self (hφI hx hε)) (Ioo_subset_Icc_self (hφI hy hε)) ha hb hab
 
-/-- If `G` tends to a negative limit at `0`, the functional is `-∞` for every normalized `f`. -/
+/-- If the continuous representative `H` of `G` is negative at `0`, the functional is `-∞` for every
+normalized `f`. -/
 private lemma extIntegral_eq_bot (hα : 0 < α) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G)
     (hG0 : G 0 = 0) {H : ℝ → ℝ} (hHc : ContinuousOn H (Icc 0 1)) (hHG : EqOn H G (Ioo 0 1))
     (hH0 : H 0 < 0) (hf : Differentiable ℂ f) (hnorm : IsGlauberNormalized α p f) :
@@ -593,9 +625,7 @@ private lemma extIntegral_eq_bot (hα : 0 < α) (hp : 0 < p) (hG : ConvexOn ℝ 
   set d := glauberDensity α p f with hd
   have hd0 : ∀ z, 0 ≤ d z := glauberDensity_nonneg α p f
   have hd1 : ∀ z, d z ≤ 1 := glauberDensity_le_one hα hp hf hnorm
-  have hint : Integrable d := by
-    by_contra hi
-    simp [IsGlauberNormalized, ← hd, integral_undef hi] at hnorm
+  have hint : Integrable d := integrable_of_isGlauberNormalized hnorm
   have hf0 := ne_zero_of_isGlauberNormalized hp hnorm
   -- the positive part is integrable
   have : ∫⁻ z, ENNReal.ofReal (G (d z)) ≠ ⊤ := by
@@ -638,16 +668,8 @@ private lemma extIntegral_eq_bot (hα : 0 < α) (hp : 0 < p) (hG : ConvexOn ℝ 
     exact top_le_iff.1 h
   rw [extIntegral, hneg, EReal.coe_ennreal_top, EReal.sub_top]
 
-private lemma extIntegral_congr {g₁ g₂ : ℂ → ℝ} (h : g₁ =ᵐ[volume] g₂) :
-    extIntegral volume g₁ = extIntegral volume g₂ := by
-  unfold extIntegral
-  have h1 : ∫⁻ z, ENNReal.ofReal (g₁ z) = ∫⁻ z, ENNReal.ofReal (g₂ z) :=
-    lintegral_congr_ae (h.mono fun z hz ↦ by simp only [hz])
-  have h2 : ∫⁻ z, ENNReal.ofReal (-g₁ z) = ∫⁻ z, ENNReal.ofReal (-g₂ z) :=
-    lintegral_congr_ae (h.mono fun z hz ↦ by simp only [hz])
-  rw [h1, h2]
-
-/-- If `H 0 = 0`, the functional does not change when `G` is replaced by `H`. -/
+/-- If `H(0) = 0`, the functional does not change when `G(|f|ᵖ e^(-pα|z|²/2))` is replaced by
+`H(exp(p u))`. -/
 private lemma extIntegral_eq_of_eqOn (hα : 0 < α) (hp : 0 < p) (hG0 : G 0 = 0) {H : ℝ → ℝ}
     (hHG : EqOn H G (Ioo 0 1)) (hH0 : H 0 = 0) (hf : Differentiable ℂ f)
     (hnorm : IsGlauberNormalized α p f) :
@@ -656,7 +678,7 @@ private lemma extIntegral_eq_of_eqOn (hα : 0 < α) (hp : 0 < p) (hG0 : G 0 = 0)
   have hf0 := ne_zero_of_isGlauberNormalized hp hnorm
   have hnull := (singleCrossing_of_isGlauberNormalized hα hp hf hnorm).measure_eq_zero
     (isNormalizedProfile_glauber hα hp) (lintegral_exp_glauberLog hα hp hf hnorm)
-  refine extIntegral_congr ?_
+  refine extIntegral_congr_ae ?_
   filter_upwards [ae_ne_zero hf hf0, measure_eq_zero_iff_ae_notMem.1 hnull] with z hz hu
   have he := glauberDensity_eq_exp (α := α) (p := p) hz
   rw [← he]
@@ -685,7 +707,7 @@ theorem theorem4_2 (hα : 0 < α) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G) (
   have hstate (a : ℂ) := isGlauberNormalized_glauberState hα hp a
   have hsd (a : ℂ) := differentiable_glauberState α a
   have h₀ (a : ℂ) (t : ℝ) (ht : t < 0) := volume_setOf_le_glauberLog_state hα a ht.le
-  have hu₀ (a : ℂ) := (aemeasurable_glauberLog (α := α) (hsd a)).aemeasurable (μ := volume)
+  have hu₀ (a : ℂ) := (measurable_glauberLog (α := α) (hsd a)).aemeasurable (μ := volume)
   have hcr := singleCrossing_of_isGlauberNormalized hα hp hf hnorm
   have hF := isNormalizedProfile_glauber hα hp
   have hn := lintegral_exp_glauberLog hα hp hf hnorm

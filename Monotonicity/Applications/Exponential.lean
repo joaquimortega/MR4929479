@@ -11,7 +11,11 @@ public import Monotonicity.Rearrangement
 # Theorems 1.3 and 5.1 for `F(t) = K exp(p t)`
 
 In the three applications `F(t) = K exp(p t)` and `t₀ = 0`, and the extremal functions have the
-distribution function `ν`. This file states Theorems 1.3 and 5.1 in terms of `exp(p u)`.
+distribution function `ν`. This file states Theorems 1.3 and 5.1 in terms of `exp(p u)`, by applying
+them to the function `x ↦ G(x / K)`.
+
+As in `Monotonicity.Rearrangement`, and unlike in the paper, linear `G` is not excluded in the case
+of equality `|Ω| = |M|`: then there is equality for every `u`.
 -/
 
 @[expose] public section
@@ -25,6 +29,7 @@ variable {X : Type*} [MeasurableSpace X] {m : Measure X} {u u₀ : X → ℝ} {G
 
 /-! ### The function `x ↦ G (x / K)` on `[0, K]` -/
 
+/-- If `G` is convex on `[0, 1]`, then `x ↦ G(x / K)` is convex on `[0, K]`. -/
 private lemma convexOn_div (hK : 0 < K) (hG : ConvexOn ℝ (Icc 0 1) G) :
     ConvexOn ℝ (Icc 0 K) fun x ↦ G (x / K) := by
   have h := hG.comp_linearMap (LinearMap.mulRight ℝ K⁻¹)
@@ -35,11 +40,13 @@ private lemma convexOn_div (hK : 0 < K) (hG : ConvexOn ℝ (Icc 0 1) G) :
   rw [e] at h
   exact h
 
+/-- If `G` is continuous on `[0, 1]`, then `x ↦ G(x / K)` is continuous on `[0, K]`. -/
 private lemma continuousOn_div (hK : 0 < K) (hGc : ContinuousOn G (Icc 0 1)) :
     ContinuousOn (fun x ↦ G (x / K)) (Icc 0 K) := by
   refine hGc.comp (continuousOn_id.div_const K) fun x hx ↦ ?_
   exact ⟨div_nonneg hx.1 hK.le, (div_le_one hK).2 hx.2⟩
 
+/-- `x ↦ G(x / K)` is linear on `[0, K]` if and only if `G` is linear on `[0, 1]`. -/
 private lemma isLinearOn_div_iff (hK : 0 < K) :
     IsLinearOn (fun x ↦ G (x / K)) K ↔ IsLinearOn G 1 := by
   constructor
@@ -53,6 +60,16 @@ private lemma isLinearOn_div_iff (hK : 0 < K) :
     simp only
     rw [ha _ ⟨div_nonneg hx.1 hK.le, (div_le_one hK).2 hx.2⟩]
     ring
+
+/-- The hypotheses of Theorem 1.3 on the function `x ↦ G(x / K)` and `F(t) = K exp(p t)`. -/
+private lemma hypotheses_div (hK : 0 < K) (hG : ConvexOn ℝ (Icc 0 1) G)
+    (hGc : ContinuousOn G (Icc 0 1)) (hG0 : G 0 = 0) :
+    ConvexOn ℝ (Icc 0 (K * Real.exp (p * 0))) (fun x ↦ G (x / K)) ∧
+      ContinuousOn (fun x ↦ G (x / K)) (Icc 0 (K * Real.exp (p * 0))) ∧
+      (fun x ↦ G (x / K)) 0 = 0 := by
+  have hF0 : K * Real.exp (p * 0) = K := by simp
+  rw [hF0]
+  exact ⟨convexOn_div hK hG, continuousOn_div hK hGc, by simp [hG0]⟩
 
 /-! ### The theorems -/
 
@@ -95,17 +112,10 @@ theorem SingleCrossing.extIntegral_exp_le (hK : 0 < K) (hcr : SingleCrossing m u
     (hG : ConvexOn ℝ (Icc 0 1) G) (hGc : ContinuousOn G (Icc 0 1)) (hG0 : G 0 = 0) :
     extIntegral m (fun x ↦ G (Real.exp (p * u x))) ≤
       extIntegral m (fun x ↦ G (Real.exp (p * u₀ x))) := by
-  have hF0 : K * Real.exp (p * 0) = K := by rw [mul_zero, Real.exp_zero, mul_one]
   have e : ∀ w : X → ℝ, (fun x ↦ G (K * Real.exp (p * w x) / K)) =
       fun x ↦ G (Real.exp (p * w x)) := fun w ↦
     funext fun x ↦ by rw [mul_div_cancel_left₀ _ hK.ne']
-  have hGv : ConvexOn ℝ (Icc 0 (K * Real.exp (p * 0))) fun x ↦ G (x / K) := by
-    rw [hF0]
-    exact convexOn_div hK hG
-  have hGcv : ContinuousOn (fun x ↦ G (x / K)) (Icc 0 (K * Real.exp (p * 0))) := by
-    rw [hF0]
-    exact continuousOn_div hK hGc
-  have hGv0 : (fun x ↦ G (x / K)) 0 = 0 := by simp [hG0]
+  obtain ⟨hGv, hGcv, hGv0⟩ := hypotheses_div (p := p) hK hG hGc hG0
   have h1 := hcr.extIntegral_le (G := fun x ↦ G (x / K)) hF hnorm hGv hGcv hGv0
   have h2 := extIntegral_eq_of_measure_eq (G := fun x ↦ G (x / K)) hu₀ hF h₀ hGv hGcv hGv0
   rw [e] at h1 h2
@@ -122,17 +132,11 @@ theorem SingleCrossing.eq_of_extIntegral_exp_eq (hK : 0 < K) (hcr : SingleCrossi
       extIntegral m (fun x ↦ G (Real.exp (p * u₀ x))))
     (hbot : extIntegral m (fun x ↦ G (Real.exp (p * u x))) ≠ ⊥) :
     ∀ t < 0, m.real {x | t ≤ u x} = ν t := by
-  have hF0 : K * Real.exp (p * 0) = K := by rw [mul_zero, Real.exp_zero, mul_one]
+  have hF0 : K * Real.exp (p * 0) = K := by simp
   have e : ∀ w : X → ℝ, (fun x ↦ G (K * Real.exp (p * w x) / K)) =
       fun x ↦ G (Real.exp (p * w x)) := fun w ↦
     funext fun x ↦ by rw [mul_div_cancel_left₀ _ hK.ne']
-  have hGv : ConvexOn ℝ (Icc 0 (K * Real.exp (p * 0))) fun x ↦ G (x / K) := by
-    rw [hF0]
-    exact convexOn_div hK hG
-  have hGcv : ContinuousOn (fun x ↦ G (x / K)) (Icc 0 (K * Real.exp (p * 0))) := by
-    rw [hF0]
-    exact continuousOn_div hK hGc
-  have hGv0 : (fun x ↦ G (x / K)) 0 = 0 := by simp [hG0]
+  obtain ⟨hGv, hGcv, hGv0⟩ := hypotheses_div (p := p) hK hG hGc hG0
   have h2 := extIntegral_eq_of_measure_eq (G := fun x ↦ G (x / K)) hu₀ hF h₀ hGv hGcv hGv0
   refine hcr.eq_of_extIntegral_eq (G := fun x ↦ G (x / K)) hF hnorm hGv hGcv hGv0 ?_ ?_ ?_
   · rw [hF0, isLinearOn_div_iff hK]
@@ -164,20 +168,14 @@ theorem SingleCrossing.setLIntegral_exp_le (hK : 0 < K) (hcr : SingleCrossing m 
       (IsLinearOn G 1 → m Ω = m univ →
         (∫⁻ x in Ω, ENNReal.ofReal (G (Real.exp (p * u x))) ∂m = localBound G q (m Ω) ↔
           Ω =ᵐ[m] univ)) := by
-  have hF0 : K * Real.exp (p * 0) = K := by rw [mul_zero, Real.exp_zero, mul_one]
+  have hF0 : K * Real.exp (p * 0) = K := by simp
   have hp : 0 < p := by
     have h : K * Real.exp (p * 0) < K * Real.exp (p * 1) := hF.strictMono zero_lt_one
     have h' := Real.exp_lt_exp.1 (lt_of_mul_lt_mul_left h hK.le)
     simpa using h'
   have e : ∀ x, G (K * Real.exp (p * u x) / K) = G (Real.exp (p * u x)) := fun x ↦ by
     rw [mul_div_cancel_left₀ _ hK.ne']
-  have hGv : ConvexOn ℝ (Icc 0 (K * Real.exp (p * 0))) fun x ↦ G (x / K) := by
-    rw [hF0]
-    exact convexOn_div hK hG
-  have hGcv : ContinuousOn (fun x ↦ G (x / K)) (Icc 0 (K * Real.exp (p * 0))) := by
-    rw [hF0]
-    exact continuousOn_div hK hGc
-  have hGv0 : (fun x ↦ G (x / K)) 0 = 0 := by simp [hG0]
+  obtain ⟨hGv, hGcv, hGv0⟩ := hypotheses_div (p := p) hK hG hGc hG0
   have hGvpos : ∀ x ∈ Ioc 0 (K * Real.exp (p * 0)), 0 < (fun x ↦ G (x / K)) x := by
     rw [hF0]
     exact fun x hx ↦ hGpos _ ⟨div_pos hx.1 hK, (div_le_one hK).2 hx.2⟩
@@ -186,10 +184,7 @@ theorem SingleCrossing.setLIntegral_exp_le (hK : 0 < K) (hcr : SingleCrossing m 
     ⟨Function.invFunOn_mem (hbij.surjOn hs), Function.invFunOn_eq (hbij.surjOn hs)⟩
   have hbound : profileIntegral (fun t ↦ K * Real.exp (p * t)) (fun x ↦ G (x / K)) ν 0 (m Ω) =
       localBound G q (m Ω) := by
-    have hmeas : MeasurableSet (massInterval (m Ω)) :=
-      (measurableSet_lt measurable_const measurable_id).inter
-        (measurableSet_lt ENNReal.measurable_ofReal measurable_const)
-    refine setLIntegral_congr_fun hmeas fun s hs ↦ ?_
+    refine setLIntegral_congr_fun (measurableSet_massInterval _) fun s hs ↦ ?_
     obtain ⟨h1, h2⟩ := hinv s ⟨hs.1, hs.2.trans_le (measure_mono (subset_univ Ω))⟩
     have h3 := hq _ h1
     rw [h2] at h3

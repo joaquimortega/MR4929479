@@ -14,6 +14,12 @@ The geometry enters in Theorem 1.3 only through a comparison of the distribution
 `μ(t) = m {u ≥ t}` with the solution `ν` of (1.3): if `μ ≥ ν` at some point, then `μ ≥ ν` before it,
 and the same with strict inequalities. Here `m` is a measure on any space. This file has Lemma 3.1
 and Theorem 1.3 in this form.
+
+Lemma 3.1 (`SingleCrossing.exists_crossing`) gives a point `t₁` where `μ - ν` changes sign. For
+the inequality (1.6), `G` is written as the integral of its right derivative `g`, and both sides are
+expressed by the layer-cake formula as integrals of `g(F) F'` against `μ` and `ν`. Their difference
+is then the integral of `(g(F) - g(F(t₁))) F' (ν - μ) ≥ 0`, since `∫ F' μ = ∫ F' ν = 1`. The case
+of equality follows from the sign of the integrand.
 -/
 
 @[expose] public section
@@ -112,6 +118,14 @@ theorem extIntegral_eq_integral {f : X → ℝ} (hf : Integrable f m) :
   simp only [Pi.neg_apply] at h
   rw [EReal.coe_ennreal_toReal h]
 
+/-- For an almost everywhere nonnegative function `extIntegral` is the lower integral. -/
+theorem extIntegral_eq_lintegral_of_nonneg_ae {f : X → ℝ} (hf : ∀ᵐ x ∂m, 0 ≤ f x) :
+    extIntegral m f = ((∫⁻ x, ENNReal.ofReal (f x) ∂m : ℝ≥0∞) : EReal) := by
+  have h : ∫⁻ x, ENNReal.ofReal (-f x) ∂m = 0 :=
+    lintegral_eq_zero_of_ae_eq_zero (hf.mono fun x hx ↦
+      ENNReal.ofReal_of_nonpos (neg_nonpos.2 hx))
+  rw [extIntegral, h, EReal.coe_ennreal_zero, sub_zero]
+
 /-- `extIntegral` depends only on the values almost everywhere. -/
 theorem extIntegral_congr_ae {f g : X → ℝ} (h : f =ᵐ[m] g) :
     extIntegral m f = extIntegral m g := by
@@ -145,23 +159,28 @@ structure IsNormalizedProfile (F ν : ℝ → ℝ) (t₀ : ℝ) : Prop where
 
 namespace IsNormalizedProfile
 
-private lemma hasDerivAt (hF : IsNormalizedProfile F ν t₀) (t : ℝ) :
+/-- `F'` is the derivative of `F`. -/
+theorem hasDerivAt (hF : IsNormalizedProfile F ν t₀) (t : ℝ) :
     HasDerivAt F (deriv F t) t :=
   (hF.contDiff.differentiable one_ne_zero t).hasDerivAt
 
-private lemma deriv_nonneg (hF : IsNormalizedProfile F ν t₀) (t : ℝ) : 0 ≤ deriv F t :=
+/-- `F' ≥ 0`. -/
+theorem deriv_nonneg (hF : IsNormalizedProfile F ν t₀) (t : ℝ) : 0 ≤ deriv F t :=
   hF.strictMono.monotone.deriv_nonneg
 
-private lemma F_pos (hF : IsNormalizedProfile F ν t₀) (t : ℝ) : 0 < F t := by
+/-- The function `F` is positive. -/
+theorem apply_pos (hF : IsNormalizedProfile F ν t₀) (t : ℝ) : 0 < F t := by
   have h1 : 0 ≤ F (t - 1) := le_of_tendsto hF.tendsto_atBot
     ((eventually_le_atBot (t - 1)).mono fun s hs ↦ hF.strictMono.monotone hs)
   exact h1.trans_lt (hF.strictMono (by linarith))
 
-private lemma F_mem (hF : IsNormalizedProfile F ν t₀) {t : ℝ} (ht : t < t₀) :
+/-- `F(t)` lies in `(0, F(t₀))` for `t < t₀`. -/
+theorem apply_mem_Ioo (hF : IsNormalizedProfile F ν t₀) {t : ℝ} (ht : t < t₀) :
     F t ∈ Ioo 0 (F t₀) :=
-  ⟨hF.F_pos t, hF.strictMono ht⟩
+  ⟨hF.apply_pos t, hF.strictMono ht⟩
 
-private lemma exists_eq (hF : IsNormalizedProfile F ν t₀) {x : ℝ} (hx : x ∈ Ioo 0 (F t₀)) :
+/-- Every value in `(0, F(t₀))` is taken by `F` before `t₀`. -/
+theorem exists_apply_eq (hF : IsNormalizedProfile F ν t₀) {x : ℝ} (hx : x ∈ Ioo 0 (F t₀)) :
     ∃ t < t₀, F t = x := by
   obtain ⟨a, ha, ha0⟩ := ((hF.tendsto_atBot.eventually (gt_mem_nhds hx.1)).and
     (eventually_le_atBot t₀)).exists
@@ -169,11 +188,12 @@ private lemma exists_eq (hF : IsNormalizedProfile F ν t₀) {x : ℝ} (hx : x �
     ⟨ha.le, hx.2.le⟩
   exact ⟨t, ht.2.lt_of_ne (fun h ↦ hx.2.ne (h ▸ rfl)), rfl⟩
 
-private lemma image_Iic (hF : IsNormalizedProfile F ν t₀) (y : ℝ) :
+/-- `F` maps `(-∞, y]` onto `(0, F(y)]`. -/
+theorem image_Iic (hF : IsNormalizedProfile F ν t₀) (y : ℝ) :
     F '' Iic y = Ioc 0 (F y) := by
   apply Subset.antisymm
   · rintro x ⟨t, ht, rfl⟩
-    exact ⟨hF.F_pos t, hF.strictMono.monotone ht⟩
+    exact ⟨hF.apply_pos t, hF.strictMono.monotone ht⟩
   · rintro x ⟨hx0, hx⟩
     rcases hx.eq_or_lt with rfl | hlt
     · exact mem_image_of_mem F self_mem_Iic
@@ -183,8 +203,8 @@ private lemma image_Iic (hF : IsNormalizedProfile F ν t₀) (y : ℝ) :
       ⟨ha.le, hlt.le⟩
     exact mem_image_of_mem F ht.2
 
-/-- The change of variables `x = F(t)`. -/
-private lemma setLIntegral_comp (hF : IsNormalizedProfile F ν t₀) (φ : ℝ → ℝ≥0∞) (y : ℝ) :
+/-- The change of variables `x = F(t)`: `∫_{-∞}^y F' φ(F) = ∫_0^{F(y)} φ`. -/
+theorem setLIntegral_deriv_mul_comp (hF : IsNormalizedProfile F ν t₀) (φ : ℝ → ℝ≥0∞) (y : ℝ) :
     ∫⁻ t in Iic y, ENNReal.ofReal (deriv F t) * φ (F t) = ∫⁻ x in Ioc 0 (F y), φ x := by
   rw [← hF.image_Iic, lintegral_image_eq_lintegral_abs_deriv_mul measurableSet_Iic
     (fun t _ ↦ (hF.hasDerivAt t).hasDerivWithinAt) hF.strictMono.injective.injOn]
@@ -199,7 +219,7 @@ private lemma exists_deriv_pos (hF : IsNormalizedProfile F ν t₀) {p q : ℝ} 
 
 /-- An almost everywhere property of the points with `F' > 0` holds somewhere in every
 interval. -/
-private lemma exists_of_ae (hF : IsNormalizedProfile F ν t₀) {P : ℝ → Prop} {p q : ℝ}
+theorem exists_of_ae_deriv_pos (hF : IsNormalizedProfile F ν t₀) {P : ℝ → Prop} {p q : ℝ}
     (hpq : p < q) (h : ∀ᵐ t, t ∈ Ioo p q → 0 < deriv F t → P t) :
     ∃ t ∈ Ioo p q, 0 < deriv F t ∧ P t := by
   by_contra hcon
@@ -209,15 +229,18 @@ private lemma exists_of_ae (hF : IsNormalizedProfile F ν t₀) {P : ℝ → Pro
   refine hopen.measure_ne_zero volume ⟨t, ht, ht'⟩ (measure_eq_zero_iff_ae_notMem.2 ?_)
   exact h.mono fun s hs hsm ↦ hcon ⟨s, hsm.1, hsm.2, hs hsm.1 hsm.2⟩
 
-private lemma aemeasurable_nu (hF : IsNormalizedProfile F ν t₀) :
+/-- `ν` is almost everywhere measurable on `(-∞, t₀)`. -/
+theorem aemeasurable_nu (hF : IsNormalizedProfile F ν t₀) :
     AEMeasurable ν (volume.restrict (Iio t₀)) :=
   hF.continuousOn.aemeasurable measurableSet_Iio
 
+/-- `F' ν` is integrable on `(-∞, t₀)`. -/
 private lemma integrableOn_nu (hF : IsNormalizedProfile F ν t₀) :
     IntegrableOn (fun t ↦ deriv F t * ν t) (Iio t₀) :=
   Integrable.of_integral_ne_zero (by rw [hF.integral_eq_one]; exact one_ne_zero)
 
-private lemma lintegral_nu (hF : IsNormalizedProfile F ν t₀) :
+/-- The normalization `∫ F' ν = 1`, as a lower integral. -/
+theorem lintegral_deriv_mul_nu (hF : IsNormalizedProfile F ν t₀) :
     ∫⁻ t in Iio t₀, ENNReal.ofReal (deriv F t) * ENNReal.ofReal (ν t) = 1 := by
   have h0 : ∀ᵐ t ∂volume.restrict (Iio t₀), 0 ≤ deriv F t * ν t :=
     (ae_restrict_mem measurableSet_Iio).mono fun t ht ↦
@@ -230,12 +253,14 @@ end IsNormalizedProfile
 
 /-! ### The distribution function -/
 
-private lemma antitone_superlevel : Antitone fun t : ℝ ↦ m {x | t ≤ u x} :=
+/-- The measure of the superlevel set `{u ≥ t}` decreases with `t`. -/
+theorem antitone_measure_superlevel : Antitone fun t : ℝ ↦ m {x | t ≤ u x} :=
   fun _ _ hst ↦ measure_mono fun _ hx ↦ hst.trans hx
 
+/-- The distribution function, with real values, decreases. -/
 private lemma antitone_real (hlt : ∀ t : ℝ, m {x | t ≤ u x} < ⊤) :
     Antitone fun t : ℝ ↦ m.real {x | t ≤ u x} :=
-  fun _ _ hst ↦ ENNReal.toReal_mono (hlt _).ne (antitone_superlevel hst)
+  fun _ _ hst ↦ ENNReal.toReal_mono (hlt _).ne (antitone_measure_superlevel hst)
 
 /-- The distribution function is continuous from the left. -/
 private lemma tendsto_real_nhdsLT (hu : AEMeasurable u m) (hlt : ∀ t : ℝ, m {x | t ≤ u x} < ⊤)
@@ -255,6 +280,7 @@ private lemma tendsto_real_nhdsLT (hu : AEMeasurable u m) (hlt : ∀ t : ℝ, m 
 
 namespace SingleCrossing
 
+/-- The normalization `∫ F(u) dm = 1` in terms of the distribution function: `∫ F' μ = 1`. -/
 private lemma lintegral_mu (hcr : SingleCrossing m u ν t₀) (hF : IsNormalizedProfile F ν t₀)
     (hnorm : ∫⁻ x, ENNReal.ofReal (F (u x)) ∂m = 1) :
     ∫⁻ t, ENNReal.ofReal (deriv F t) * m {x | t ≤ u x} = 1 := by
@@ -370,7 +396,7 @@ theorem SingleCrossing.exists_crossing (hcr : SingleCrossing m u ν t₀)
     have hfreq : ∃ᶠ s in 𝓝[<] t, μ s = ν s := by
       rw [(nhdsLT_basis t).frequently_iff]
       intro p hp
-      obtain ⟨s, hs, _, hs'⟩ := hF.exists_of_ae (P := fun s ↦ μ s = ν s) hp
+      obtain ⟨s, hs, _, hs'⟩ := hF.exists_of_ae_deriv_pos (P := fun s ↦ μ s = ν s) hp
         (hae.mono fun s h hs h' ↦ h (hs.2.trans_le htq) h')
       exact ⟨s, hs, hs'⟩
     have hνc : ContinuousAt ν t := hF.continuousOn.continuousAt (Iio_mem_nhds ht0)
@@ -432,7 +458,7 @@ theorem SingleCrossing.exists_crossing (hcr : SingleCrossing m u ν t₀)
       · exact h t h'
       · exact (h2 t h' ht).le
     have hae := hall μ ν hμint hνint hle (by rw [hμ1, hν1])
-    obtain ⟨t, ht, _, heq⟩ := hF.exists_of_ae (P := fun t ↦ μ t = ν t) ht₁0
+    obtain ⟨t, ht, _, heq⟩ := hF.exists_of_ae_deriv_pos (P := fun t ↦ μ t = ν t) ht₁0
       (hae.mono fun t h ht hpos ↦ h ht.2 hpos)
     exact (h2 t ht.1 ht.2).ne heq
   exact ⟨t₂, ht₂, fun t ht ↦ hcr.lt_of_lt ht (ht₂.trans_lt ht₁0) hlt⟩
@@ -443,31 +469,39 @@ Below `g` is the right derivative of `G`, and `kp`, `kn` are the positive and ne
 `g(F) F'`. -/
 
 /-- The right derivative of `G`. -/
-private noncomputable def rderiv (G : ℝ → ℝ) (x : ℝ) : ℝ := derivWithin G (Ioi x) x
+noncomputable def rderiv (G : ℝ → ℝ) (x : ℝ) : ℝ := derivWithin G (Ioi x) x
 
-private noncomputable def posKernel (F G : ℝ → ℝ) (t : ℝ) : ℝ≥0∞ :=
+/-- The positive part of `g(F(t)) F'(t)`, for the right derivative `g` of `G`. -/
+noncomputable def posKernel (F G : ℝ → ℝ) (t : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (deriv F t) * ENNReal.ofReal (rderiv G (F t))
 
+/-- The negative part of `g(F(t)) F'(t)`, for the right derivative `g` of `G`. -/
 private noncomputable def negKernel (F G : ℝ → ℝ) (t : ℝ) : ℝ≥0∞ :=
   ENNReal.ofReal (deriv F t) * ENNReal.ofReal (-rderiv G (F t))
 
+/-- The right derivative of a function is measurable. -/
 private lemma measurable_rderiv : Measurable (rderiv G) := measurable_derivWithin_Ioi G
 
-private lemma measurable_posKernel (hF : IsNormalizedProfile F ν t₀) :
+/-- The positive kernel is measurable. -/
+theorem measurable_posKernel (hF : IsNormalizedProfile F ν t₀) :
     Measurable (posKernel F G) :=
   (measurable_deriv F).ennreal_ofReal.mul
     (measurable_rderiv.comp hF.contDiff.continuous.measurable).ennreal_ofReal
 
+/-- The negative kernel is measurable. -/
 private lemma measurable_negKernel (hF : IsNormalizedProfile F ν t₀) :
     Measurable (negKernel F G) :=
   (measurable_deriv F).ennreal_ofReal.mul
     (measurable_rderiv.comp hF.contDiff.continuous.measurable).neg.ennreal_ofReal
 
-private lemma monotoneOn_rderiv {b : ℝ} (hG : ConvexOn ℝ (Icc 0 b) G) :
+/-- The right derivative of a convex function increases inside the interval. -/
+theorem monotoneOn_rderiv {b : ℝ} (hG : ConvexOn ℝ (Icc 0 b) G) :
     MonotoneOn (rderiv G) (Ioo 0 b) := by
   have := hG.monotoneOn_rightDeriv
   rwa [interior_Icc] at this
 
+/-- The right derivative of a convex function is integrable on a compact subinterval of `(0, b)`,
+with integral the increment of the function. -/
 private lemma integral_rderiv {b x y : ℝ} (hG : ConvexOn ℝ (Icc 0 b) G)
     (hGc : ContinuousOn G (Icc 0 b)) (hx : x ∈ Ioo 0 b) (hy : y ∈ Ioo 0 b) (hxy : x ≤ y) :
     IntervalIntegrable (rderiv G) volume x y ∧ ∫ z in x..y, rderiv G z = G y - G x := by
@@ -483,7 +517,9 @@ private lemma integral_rderiv {b x y : ℝ} (hG : ConvexOn ℝ (Icc 0 b) G)
     exact hsub (Ioo_subset_Icc_self hz)
   exact (hG.differentiableWithinAt_Ioi_of_mem_interior hz').hasDerivWithinAt
 
-private lemma integrableOn_rderiv {b : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Icc 0 b) G)
+/-- The right derivative of a continuous convex function on `[0, b]` is integrable up to the end
+points. -/
+theorem integrableOn_rderiv {b : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Icc 0 b) G)
     (hGc : ContinuousOn G (Icc 0 b)) : IntegrableOn (rderiv G) (Ioc 0 b) := by
   set x₁ := b / 2 with hx₁
   set κ := rderiv G x₁
@@ -550,8 +586,9 @@ private lemma integrableOn_rderiv {b : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Icc
   exact IntegrableOn.congr_fun (hdiff.add hconst)
     (fun z _ ↦ by simp only [Pi.add_apply, sub_add_cancel]) measurableSet_Ioc
 
-/-- `G` is the integral of its right derivative. -/
-private lemma eq_integral_rderiv {b y : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Icc 0 b) G)
+/-- A continuous convex function `G` on `[0, b]` with `G(0) = 0` is the integral of its right
+derivative. -/
+theorem eq_integral_rderiv {b y : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Icc 0 b) G)
     (hGc : ContinuousOn G (Icc 0 b)) (hG0 : G 0 = 0) (hy : y ∈ Icc 0 b) :
     ∫ z in (0 : ℝ)..y, rderiv G z = G y := by
   have hint : IntegrableOn (rderiv G) (uIcc 0 b) := by
@@ -575,6 +612,7 @@ private lemma eq_integral_rderiv {b y : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Ic
   have heq : EqOn (fun y ↦ ∫ z in (0 : ℝ)..y, rderiv G z) G (Ioo 0 b) := hin
   exact heq.of_subset_closure hprim hGc Ioo_subset_Icc_self (by rw [closure_Ioo hb.ne]) hy
 
+/-- The positive and negative parts of the right derivative have finite integrals. -/
 private lemma lintegral_rderiv_lt_top {b y : ℝ} (hb : 0 < b) (hG : ConvexOn ℝ (Icc 0 b) G)
     (hGc : ContinuousOn G (Icc 0 b)) (hy : y ≤ b) :
     ∫⁻ z in Ioc 0 y, ENNReal.ofReal (rderiv G z) < ⊤ ∧
@@ -590,20 +628,20 @@ private lemma comp_eq_sub (hF : IsNormalizedProfile F ν t₀)
     ∫⁻ t in Iic y, posKernel F G t ≠ ⊤ ∧ ∫⁻ t in Iic y, negKernel F G t ≠ ⊤ ∧
       G (F y) = (∫⁻ t in Iic y, posKernel F G t).toReal -
         (∫⁻ t in Iic y, negKernel F G t).toReal := by
-  have hb := hF.F_pos t₀
+  have hb := hF.apply_pos t₀
   have hFy := hF.strictMono.monotone hy
   have e1 : ∫⁻ t in Iic y, posKernel F G t = ∫⁻ z in Ioc 0 (F y), ENNReal.ofReal (rderiv G z) :=
-    hF.setLIntegral_comp (fun z ↦ ENNReal.ofReal (rderiv G z)) y
+    hF.setLIntegral_deriv_mul_comp (fun z ↦ ENNReal.ofReal (rderiv G z)) y
   have e2 : ∫⁻ t in Iic y, negKernel F G t = ∫⁻ z in Ioc 0 (F y), ENNReal.ofReal (-rderiv G z) :=
-    hF.setLIntegral_comp (fun z ↦ ENNReal.ofReal (-rderiv G z)) y
+    hF.setLIntegral_deriv_mul_comp (fun z ↦ ENNReal.ofReal (-rderiv G z)) y
   have hfin := lintegral_rderiv_lt_top hb hG hGc hFy
   rw [e1, e2]
   refine ⟨hfin.1.ne, hfin.2.ne, ?_⟩
   have h : IntegrableOn (rderiv G) (Ioc 0 (F y)) :=
     (integrableOn_rderiv hb hG hGc).mono_set (Ioc_subset_Ioc_right hFy)
   rw [← integral_eq_lintegral_pos_part_sub_lintegral_neg_part h,
-    ← intervalIntegral.integral_of_le (hF.F_pos y).le,
-    eq_integral_rderiv hb hG hGc hG0 ⟨(hF.F_pos y).le, hFy⟩]
+    ← intervalIntegral.integral_of_le (hF.apply_pos y).le,
+    eq_integral_rderiv hb hG hGc hG0 ⟨(hF.apply_pos y).le, hFy⟩]
 
 /-- If `f = β - α` with `β, α ≥ 0` and `∫ β < ∞`, then `∫ f = ∫ β - ∫ α` in `[-∞, ∞)`. -/
 private lemma extIntegral_eq_sub {f : X → ℝ} {α β : X → ℝ≥0∞} (hα : AEMeasurable α m)
@@ -686,7 +724,7 @@ private lemma extIntegral_deriv_eq (hF : IsNormalizedProfile F ν t₀)
     (hG : ConvexOn ℝ (Icc 0 (F t₀)) G) (hGc : ContinuousOn G (Icc 0 (F t₀))) (hG0 : G 0 = 0) :
     extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * ν t) =
       extIntegral (volume.restrict (Iio t₀)) (fun t ↦ rderiv G (F t) * deriv F t * ν t) := by
-  have hb := hF.F_pos t₀
+  have hb := hF.apply_pos t₀
   have hN : MeasurableSet {z | deriv G z ≠ rderiv G z} :=
     (measurableSet_eq_fun (measurable_deriv G) measurable_rderiv).compl
   have hae : ∀ᵐ z, z ∈ Ioo 0 (F t₀) → deriv G z = rderiv G z := by
@@ -701,7 +739,7 @@ private lemma extIntegral_deriv_eq (hF : IsNormalizedProfile F ν t₀)
     exact (eq_integral_rderiv hb hG hGc hG0 (Ioo_subset_Icc_self hy)).symm
   have hzero : ∫⁻ t in Iic t₀, ENNReal.ofReal (deriv F t) *
       (Ioo 0 (F t₀) ∩ {z | deriv G z ≠ rderiv G z}).indicator 1 (F t) = 0 := by
-    rw [hF.setLIntegral_comp, lintegral_indicator_one (measurableSet_Ioo.inter hN)]
+    rw [hF.setLIntegral_deriv_mul_comp, lintegral_indicator_one (measurableSet_Ioo.inter hN)]
     refine le_antisymm ((Measure.restrict_apply_le _ _).trans_eq ?_) zero_le
     exact measure_eq_zero_iff_ae_notMem.2 (hae.mono fun z hz hzm ↦ hzm.2 (hz hzm.1))
   have hm : Measurable fun t ↦ ENNReal.ofReal (deriv F t) *
@@ -715,19 +753,20 @@ private lemma extIntegral_deriv_eq (hF : IsNormalizedProfile F ν t₀)
   filter_upwards [h, ae_restrict_mem measurableSet_Iio] with t ht htm
   by_cases hd : deriv G (F t) = rderiv G (F t)
   · rw [hd]
-  · rw [indicator_of_mem (mem_inter (hF.F_mem htm) hd), Pi.one_apply, mul_one, Pi.zero_apply,
-      ENNReal.ofReal_eq_zero] at ht
+  · rw [indicator_of_mem (mem_inter (hF.apply_mem_Ioo htm) hd), Pi.one_apply, mul_one,
+      Pi.zero_apply, ENNReal.ofReal_eq_zero] at ht
     have : deriv F t = 0 := le_antisymm ht (hF.deriv_nonneg t)
     simp [this]
 
-private lemma comp_eq_sub_fin (hF : IsNormalizedProfile F ν t₀)
+/-- The positive kernel is integrable up to `t₀`. -/
+private lemma setLIntegral_posKernel_Iic_ne_top (hF : IsNormalizedProfile F ν t₀)
     (hG : ConvexOn ℝ (Icc 0 (F t₀)) G) (hGc : ContinuousOn G (Icc 0 (F t₀))) :
     ∫⁻ t in Iic t₀, posKernel F G t ≠ ⊤ := by
   have e : ∫⁻ t in Iic t₀, posKernel F G t =
       ∫⁻ z in Ioc 0 (F t₀), ENNReal.ofReal (rderiv G z) :=
-    hF.setLIntegral_comp (fun z ↦ ENNReal.ofReal (rderiv G z)) t₀
+    hF.setLIntegral_deriv_mul_comp (fun z ↦ ENNReal.ofReal (rderiv G z)) t₀
   rw [e]
-  exact (lintegral_rderiv_lt_top (hF.F_pos t₀) hG hGc le_rfl).1.ne
+  exact (lintegral_rderiv_lt_top (hF.apply_pos t₀) hG hGc le_rfl).1.ne
 
 /-- The integral of the positive part is finite if `ρ` has `∫ F' ρ < ∞` and is bounded near
 `t₀`. -/
@@ -736,9 +775,9 @@ private lemma setLIntegral_posKernel_ne_top (hF : IsNormalizedProfile F ν t₀)
     (hρ : ∫⁻ t in Iio t₀, ENNReal.ofReal (deriv F t) * ρ t ≠ ⊤)
     (hbdd : ∀ s < t₀, ∃ C ≠ ⊤, ∀ t ∈ Ico s t₀, ρ t ≤ C) :
     ∫⁻ t in Iio t₀, posKernel F G t * ρ t ≠ ⊤ := by
-  have hb := hF.F_pos t₀
+  have hb := hF.apply_pos t₀
   have hx₁ : F t₀ / 2 ∈ Ioo 0 (F t₀) := ⟨by positivity, by linarith⟩
-  obtain ⟨s, hs, hFs⟩ := hF.exists_eq hx₁
+  obtain ⟨s, hs, hFs⟩ := hF.exists_apply_eq hx₁
   obtain ⟨C, hC, hρC⟩ := hbdd s hs
   rw [← Iio_union_Ico_eq_Iio hs.le]
   refine ne_top_of_le_ne_top (ENNReal.add_ne_top.2 ⟨?_, ?_⟩) (lintegral_union_le _ _ _)
@@ -746,7 +785,7 @@ private lemma setLIntegral_posKernel_ne_top (hF : IsNormalizedProfile F ν t₀)
         ∫⁻ t in Iio s, ENNReal.ofReal (rderiv G (F t₀ / 2)) *
           (ENNReal.ofReal (deriv F t) * ρ t) := by
       refine setLIntegral_mono' measurableSet_Iio fun t ht ↦ ?_
-      have htF : F t ∈ Ioo 0 (F t₀) := hF.F_mem (ht.trans hs)
+      have htF : F t ∈ Ioo 0 (F t₀) := hF.apply_mem_Ioo (ht.trans hs)
       have : rderiv G (F t) ≤ rderiv G (F t₀ / 2) :=
         monotoneOn_rderiv hG htF hx₁ (hFs ▸ (hF.strictMono ht).le)
       rw [posKernel, mul_comm (ENNReal.ofReal (deriv F t)), mul_assoc]
@@ -760,13 +799,16 @@ private lemma setLIntegral_posKernel_ne_top (hF : IsNormalizedProfile F ν t₀)
       setLIntegral_mono' measurableSet_Ico fun t ht ↦ mul_le_mul_right (hρC t ht) _
     refine ne_top_of_le_ne_top ?_ hle
     rw [lintegral_mul_const' _ _ hC]
-    refine ENNReal.mul_ne_top (ne_top_of_le_ne_top (comp_eq_sub_fin hF hG hGc) ?_) hC
+    refine ENNReal.mul_ne_top
+      (ne_top_of_le_ne_top (setLIntegral_posKernel_Iic_ne_top hF hG hGc) ?_) hC
     exact lintegral_mono_set fun t ht ↦ ht.2.le
 
-private lemma finite_nu (hF : IsNormalizedProfile F ν t₀)
+/-- The integral of the positive kernel against `ν` is finite. -/
+theorem setLIntegral_posKernel_mul_nu_ne_top (hF : IsNormalizedProfile F ν t₀)
     (hG : ConvexOn ℝ (Icc 0 (F t₀)) G) (hGc : ContinuousOn G (Icc 0 (F t₀))) :
     ∫⁻ t in Iio t₀, posKernel F G t * ENNReal.ofReal (ν t) ≠ ⊤ := by
-  refine setLIntegral_posKernel_ne_top hF hG hGc (by rw [hF.lintegral_nu]; simp) fun s hs ↦ ?_
+  refine setLIntegral_posKernel_ne_top hF hG hGc (by rw [hF.lintegral_deriv_mul_nu]; simp)
+    fun s hs ↦ ?_
   have hev : ∀ᶠ t in 𝓝[<] t₀, ν t < 1 := hF.tendsto_nhdsLT.eventually (gt_mem_nhds one_pos)
   obtain ⟨a, ha, hsub⟩ := mem_nhdsLT_iff_exists_Ico_subset.1 hev
   have hsa : Icc s (max s a) ⊆ Iio t₀ := fun t ht ↦ ht.2.trans_lt (max_lt hs ha)
@@ -778,16 +820,18 @@ private lemma finite_nu (hF : IsNormalizedProfile F ν t₀)
   · have : ν t < 1 := hsub ⟨(le_max_right s a).trans h.le, ht.2⟩
     exact this.le.trans (le_max_right _ _)
 
-private lemma SingleCrossing.finite_mu (hcr : SingleCrossing m u ν t₀)
+/-- The integral of the positive kernel against the distribution function is finite. -/
+theorem SingleCrossing.setLIntegral_posKernel_mul_measure_ne_top (hcr : SingleCrossing m u ν t₀)
     (hF : IsNormalizedProfile F ν t₀) (hnorm : ∫⁻ x, ENNReal.ofReal (F (u x)) ∂m = 1)
     (hG : ConvexOn ℝ (Icc 0 (F t₀)) G) (hGc : ContinuousOn G (Icc 0 (F t₀))) :
     ∫⁻ t in Iio t₀, posKernel F G t * m {x | t ≤ u x} ≠ ⊤ := by
   refine setLIntegral_posKernel_ne_top hF hG hGc ?_ fun s _ ↦
-    ⟨_, (hcr.lt_top s).ne, fun t ht ↦ antitone_superlevel ht.1⟩
+    ⟨_, (hcr.lt_top s).ne, fun t ht ↦ antitone_measure_superlevel ht.1⟩
   refine ne_top_of_le_ne_top ENNReal.one_ne_top ?_
   rw [← hcr.lintegral_mu hF hnorm]
   exact setLIntegral_le_lintegral _ _
 
+/-- A difference `a - b` in `[-∞, ∞]` with `a, b ∈ [0, ∞]` and `a` finite is not `+∞`. -/
 private lemma coe_sub_ne_top {a : ℝ≥0∞} (ha : a ≠ ⊤) (b : ℝ≥0∞) :
     (a : EReal) - (b : EReal) ≠ ⊤ := by
   by_cases hb : b = ⊤
@@ -804,7 +848,7 @@ theorem extIntegral_eq_of_measure_eq (hu : AEMeasurable u m) (hF : IsNormalizedP
       extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * ν t) := by
   have hlt : ∀ t : ℝ, m {x | t ≤ u x} < ⊤ := fun t ↦ by
     have h : min t (t₀ - 1) < t₀ := (min_le_right _ _).trans_lt (sub_one_lt t₀)
-    refine (antitone_superlevel (min_le_left t (t₀ - 1))).trans_lt ?_
+    refine (antitone_measure_superlevel (min_le_left t (t₀ - 1))).trans_lt ?_
     change m {x | min t (t₀ - 1) ≤ u x} < ⊤
     rw [heq _ h]
     exact ENNReal.ofReal_lt_top
@@ -814,11 +858,12 @@ theorem extIntegral_eq_of_measure_eq (hu : AEMeasurable u m) (hF : IsNormalizedP
     refine le_antisymm (ge_of_tendsto hlim ?_) zero_le
     filter_upwards [self_mem_nhdsWithin] with t ht
     rw [← heq t ht]
-    exact antitone_superlevel (le_of_lt ht)
+    exact antitone_measure_superlevel (le_of_lt ht)
   have e : ∀ k : ℝ → ℝ≥0∞, ∫⁻ t in Iio t₀, k t * m {x | t ≤ u x} =
       ∫⁻ t in Iio t₀, k t * ENNReal.ofReal (ν t) := fun k ↦
     setLIntegral_congr_fun measurableSet_Iio fun t ht ↦ by simp only [heq t ht]
-  rw [extIntegral_comp_eq hu hlt h0 hF hG hGc hG0 (e _ ▸ finite_nu hF hG hGc), e, e,
+  rw [extIntegral_comp_eq hu hlt h0 hF hG hGc hG0 
+    (e _ ▸ setLIntegral_posKernel_mul_nu_ne_top hF hG hGc), e, e,
     extIntegral_deriv_eq hF hG hGc hG0,
     extIntegral_density_eq hF (fun t ht ↦ (hF.pos t ht).le)]
 
@@ -862,7 +907,7 @@ private lemma sides (hcr : SingleCrossing m u ν t₀) (hF : IsNormalizedProfile
         ((∫⁻ t in Iio t₀, posKernel F G t * ENNReal.ofReal (ν t) : ℝ≥0∞) : EReal) -
           ((∫⁻ t in Iio t₀, negKernel F G t * ENNReal.ofReal (ν t) : ℝ≥0∞) : EReal) := by
   refine ⟨extIntegral_comp_eq hcr.aemeasurable hcr.lt_top (hcr.measure_eq_zero hF hnorm) hF hG
-    hGc hG0 (hcr.finite_mu hF hnorm hG hGc), ?_⟩
+    hGc hG0 (hcr.setLIntegral_posKernel_mul_measure_ne_top hF hnorm hG hGc), ?_⟩
   rw [extIntegral_deriv_eq hF hG hGc hG0,
     extIntegral_density_eq hF (fun t ht ↦ (hF.pos t ht).le)]
 
@@ -888,7 +933,8 @@ private lemma difference (hcr : SingleCrossing m u ν t₀) (hF : IsNormalizedPr
   have hμof : ∀ t, m {x | t ≤ u x} = ENNReal.ofReal (μ t) := fun t ↦
     (ofReal_measureReal (hcr.lt_top t).ne).symm
   have hmono : ∀ s t, s ≤ t → t < t₀ → rderiv G (F s) ≤ rderiv G (F t) := fun s t hst ht ↦
-    monotoneOn_rderiv hG (hF.F_mem (hst.trans_lt ht)) (hF.F_mem ht) (hF.strictMono.monotone hst)
+    monotoneOn_rderiv hG (hF.apply_mem_Ioo (hst.trans_lt ht)) (hF.apply_mem_Ioo ht)
+      (hF.strictMono.monotone hst)
   -- the negative part against `ν`
   have hnegν : ∫⁻ t in Iio t₀, negKernel F G t * ENNReal.ofReal (ν t) ≠ ⊤ := by
     have hle : ∫⁻ t in Iio t₀, negKernel F G t * ENNReal.ofReal (ν t) ≤
@@ -904,19 +950,19 @@ private lemma difference (hcr : SingleCrossing m u ν t₀) (hF : IsNormalizedPr
         exact mul_le_mul_left (ENNReal.ofReal_le_ofReal (neg_le_neg (hmono t₁ t h.le ht))) _
     refine ne_top_of_le_ne_top ?_ hle
     have hm : Measurable fun t ↦ negKernel F G t * m {x | t ≤ u x} :=
-      (measurable_negKernel hF).mul antitone_superlevel.measurable
+      (measurable_negKernel hF).mul antitone_measure_superlevel.measurable
     rw [lintegral_add_left hm,
-      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hF.lintegral_nu, mul_one]
+      lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, hF.lintegral_deriv_mul_nu, mul_one]
     exact ENNReal.add_ne_top.2 ⟨hneg, ENNReal.ofReal_ne_top⟩
   have eμ : ∀ k : ℝ → ℝ≥0∞, ∫⁻ t in Iio t₀, k t * m {x | t ≤ u x} =
       ∫⁻ t in Iio t₀, k t * ENNReal.ofReal (μ t) := fun k ↦ by simp only [← hμof]
   have hμm : Measurable μ := (antitone_real hcr.lt_top).measurable
   have hiμ := integrableOn_density (G := G) hF (ρ := μ) (fun _ _ ↦ measureReal_nonneg)
     hμm.aemeasurable
-    (eμ _ ▸ hcr.finite_mu hF hnorm hG hGc) (eμ _ ▸ hneg)
+    (eμ _ ▸ hcr.setLIntegral_posKernel_mul_measure_ne_top hF hnorm hG hGc) (eμ _ ▸ hneg)
   have hiν := integrableOn_density (G := G) hF (ρ := ν) (fun t ht ↦ (hF.pos t ht).le)
     hF.aemeasurable_nu
-    (finite_nu hF hG hGc) hnegν
+    (setLIntegral_posKernel_mul_nu_ne_top hF hG hGc) hnegν
   obtain ⟨hμint, hμ1⟩ := hcr.integral_mu hF hnorm
   have hL : extIntegral m (fun x ↦ G (F (u x))) =
       ((∫ t in Iio t₀, rderiv G (F t) * deriv F t * μ t : ℝ) : EReal) := by
@@ -1004,11 +1050,12 @@ theorem SingleCrossing.eq_of_extIntegral_eq (hcr : SingleCrossing m u ν t₀)
   have hgood : ∀ p q : ℝ, p < q → q ≤ t₀ → (∀ t ∈ Ioo p q, μ t ≠ ν t) →
       ∃ t ∈ Ioo p q, rderiv G (F t) = κ := by
     intro p q hpq hq hμν
-    obtain ⟨t, ht, _, h⟩ := hF.exists_of_ae (P := fun t ↦ rderiv G (F t) = κ) hpq
+    obtain ⟨t, ht, _, h⟩ := hF.exists_of_ae_deriv_pos (P := fun t ↦ rderiv G (F t) = κ) hpq
       (hae.mono fun t h ht hpos ↦ h (ht.2.trans_le hq) hpos (hμν t ht))
     exact ⟨t, ht, h⟩
   have hmono : ∀ s t, s ≤ t → t < t₀ → rderiv G (F s) ≤ rderiv G (F t) := fun s t hst ht ↦
-    monotoneOn_rderiv hG (hF.F_mem (hst.trans_lt ht)) (hF.F_mem ht) (hF.strictMono.monotone hst)
+    monotoneOn_rderiv hG (hF.apply_mem_Ioo (hst.trans_lt ht)) (hF.apply_mem_Ioo ht)
+      (hF.strictMono.monotone hst)
   have hconst : ∀ a b : ℝ, rderiv G (F a) = κ → rderiv G (F b) = κ → b < t₀ → ∀ t,
       a ≤ t → t ≤ b → rderiv G (F t) = κ := fun a b ha hb hbt t hat htb ↦
     le_antisymm (hb ▸ hmono t b htb hbt) (ha ▸ hmono a t hat (htb.trans_lt hbt))
@@ -1028,10 +1075,10 @@ theorem SingleCrossing.eq_of_extIntegral_eq (hcr : SingleCrossing m u ν t₀)
       ((le_max_left _ _).trans hb.1.le)
   have hg : ∀ z ∈ Ioo 0 (F t₀), rderiv G z = κ := by
     intro z hz
-    obtain ⟨t, ht, rfl⟩ := hF.exists_eq hz
+    obtain ⟨t, ht, rfl⟩ := hF.exists_apply_eq hz
     exact hall t ht
   refine hlin ⟨κ, fun x hx ↦ ?_⟩
-  rw [← eq_integral_rderiv (hF.F_pos t₀) hG hGc hG0 hx]
+  rw [← eq_integral_rderiv (hF.apply_pos t₀) hG hGc hG0 hx]
   have : ∫ z in (0 : ℝ)..x, rderiv G z = ∫ _ in (0 : ℝ)..x, κ := by
     refine intervalIntegral.integral_congr_ae ?_
     have hb0 : ∀ᵐ z : ℝ, z ≠ F t₀ := Measure.ae_ne volume (F t₀)
@@ -1048,6 +1095,7 @@ theorem SingleCrossing.extIntegral_ne_top (hcr : SingleCrossing m u ν t₀)
       extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * ν t) ≠ ⊤ := by
   obtain ⟨hL, hR⟩ := hcr.sides hF hnorm hG hGc hG0
   rw [hL, hR]
-  exact ⟨coe_sub_ne_top (hcr.finite_mu hF hnorm hG hGc) _, coe_sub_ne_top (finite_nu hF hG hGc) _⟩
+  exact ⟨coe_sub_ne_top (hcr.setLIntegral_posKernel_mul_measure_ne_top hF hnorm hG hGc) _,
+    coe_sub_ne_top (setLIntegral_posKernel_mul_nu_ne_top hF hG hGc) _⟩
 
 end Monotonicity
