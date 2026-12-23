@@ -123,7 +123,7 @@ theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
 values up to some `b < V` are enough for the time `t - s`. -/
 theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b s t : ℝ} (ha : a ∈ massInterval V)
-    (hb : b ∈ massInterval V) (hab : a ≤ b) (hst : s ≤ t)
+    (hb : b ∈ massInterval V) (hab : a ≤ b)
     (htime : (t - s) / c ≤ ∫ y in a..b, y / h y) :
     ∃ g : ℝ → ℝ, g t = a ∧ IsODESolution h c g (Icc s t) ∧
       ∀ r ∈ Icc s t, a ≤ g r ∧ g r ≤ b := by

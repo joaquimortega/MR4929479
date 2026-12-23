@@ -447,7 +447,7 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
     have h2mass : μ t₂ ∈ massInterval V :=
       ⟨h2pos, (ENNReal.ofReal_le_ofReal h12').trans_lt h1mass.2⟩
     obtain ⟨g, hg2, hg, hgb⟩ := Monotonicity.exists_isODESolution hc hh hiso.pos h2mass
-      h1mass h12' h12.le (hu.le_integral hiso hc h1 h12 h2pos h1mass)
+      h1mass h12' (hu.le_integral hiso hc h1 h12 h2pos h1mass)
     have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
       ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt h1mass.2⟩
     refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, comp g hg2 hg hgV r hr ?_⟩⟩
@@ -477,7 +477,7 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
     obtain ⟨b, hb, hab, htime⟩ := exists_le_integral_div_h hiso (hdim hcpt) hVtop h2mass
       ((t₂ - t₁) / c)
     obtain ⟨g, hg2, hg, hgb⟩ := Monotonicity.exists_isODESolution hc hh hiso.pos h2mass
-      hb hab h12.le htime
+      hb hab htime
     have hgV : ∀ r ∈ Icc t₁ t₂, g r ∈ massInterval V := fun r hr ↦
       ⟨h2pos.trans_le (hgb r hr).1, (ENNReal.ofReal_le_ofReal (hgb r hr).2).trans_lt hb.2⟩
     refine ⟨g, hg2, hg, fun r hr ↦ ⟨(hgV r hr).1, ?_⟩⟩
