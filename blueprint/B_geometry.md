@@ -57,3 +57,8 @@ So each `x` close to `|M|`, `x<|M|`, is `|M|-vol B_ρ`, and `h(x) ≤ C²ρ^{2n-
 - B5, lemma L (`Geometry/LaplacianContinuity.lean`): the alternative route was taken. The Laplacian is read in a chart as `Σ g^{ij}∂_i∂_jF + Σ b_j∂_jF` with `b` continuous (copied from `MR2956935`, `BeurlingLandau/Manifold/Chart.lean`); the Levi-Civita connection is not used.
 - B5, `exists_isMorseC2On_near`: `W` is the interior of `L`; the approximation is asked to be `δ`-close (not `δ/2`), and `Δu ≥ -c` is used only where `w > a+δ` (finding F12).
 - B5, `exists_isODESolution`, `μ(t₁)=|M|`: `b` is explicit, from `∫ x₀/(C(V-y)) dy = x₀/C · log((V-x₀)/(V-b))`.
+## Implementation notes (B3, B4; `Geometry/Morse.lean`, `Geometry/SmallBalls.lean`)
+- B3(1): the bound `∫_[p,q] D ≤ cμ(r₀)(q-p)` uses `ContDiffBump`s that are `1` on `[p,q]`; `D ≤ cμ(r₀)` a.e. follows by differentiating `x ↦ ∫_a^x D`. Instead of left continuity of `μ`, the passage
+  `r₀ ↑ r` uses the continuity of `μ` at the points where `μ' = -J`.
+- B3(2): `vol A = μ(r)` follows from the continuity of `μ` at `r`, without discussing the levels of positive volume.
+- B4: the chart is a frozen chart with factor `2`; the metric estimates are stated for an arbitrary `EMetricSpace`.
