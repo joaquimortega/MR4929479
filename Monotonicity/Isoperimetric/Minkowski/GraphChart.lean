@@ -78,7 +78,7 @@ private theorem eq_zero_of_mem_frontier {X : Type*} [TopologicalSpace X] {A W : 
 
 omit [SecondCountableTopology M] in
 /-- **Local graphs.** Every boundary point has a graph chart, for every `0 < η < 1`. -/
-theorem exists_graphChart [Nontrivial E] {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I A)
+theorem exists_graphChart {A : Set M} (hA : IsOpen A) (hsm : HasSmoothBoundary I A)
     {p : M} (hp : p ∈ frontier A) {η : ℝ≥0} (hη : 0 < η) (hη1 : η < 1) :
     ∃ Φ : GraphChart I A η, p ∈ Φ.chart.source ∧ (Φ.chart p).fst = Φ.base ∧
       (Φ.chart p).snd = Φ.graph Φ.base := by

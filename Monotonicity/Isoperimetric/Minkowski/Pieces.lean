@@ -282,7 +282,7 @@ end GraphChart
 
 omit [SecondCountableTopology M] in
 /-- Every boundary point lies in an open box whose boundary meets `∂A` in a null set. -/
-theorem exists_box [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
+theorem exists_box [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
     (hsm : HasSmoothBoundary I A) (hη0 : 0 < η) (hη1 : η < 1) (m : Measure M)
     (htop : m (frontier A) ≠ ⊤) {p : M} (hp : p ∈ frontier A) :
     ∃ (Φ : GraphChart I A η) (s : ℝ), s ∈ Ioo 0 Φ.radius ∧ p ∈ Φ.openBox s ∧
@@ -297,7 +297,7 @@ theorem exists_box [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (hA : IsOpe
 
 /-- **The pieces.** A compact smooth boundary of finite measure is covered by finitely many compact
 pieces, each in a box of a graph chart, whose measures add up to at most the measure of `∂A`. -/
-theorem exists_pieces [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
+theorem exists_pieces [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
     (hAc : IsCompact (closure A)) (hsm : HasSmoothBoundary I A) (hη0 : 0 < η) (hη1 : η < 1)
     (m : Measure M) (htop : m (frontier A) ≠ ⊤) :
     ∃ (k : ℕ) (Φ : Fin k → GraphChart I A η) (s : Fin k → ℝ) (K : Fin k → Set M),
