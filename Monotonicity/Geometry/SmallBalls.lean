@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Monotonicity.Geometry.Bridge
 public import Monotonicity.Geometry.Hausdorff
 import TauCeti.Geometry.Euclidean.Volume.Sphere
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
@@ -218,7 +219,7 @@ private lemma hasSmoothBoundary_compl_ball [T2Space M] {F : Type*} [NormedAddCom
 near `|M|`, and the boundaries have small area. -/
 private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ finrank ℝ E) :
     ∃ K > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ t ∈ Ioo 0 δ, ∃ A : Set M, IsOpen A ∧ HasSmoothBoundary I A ∧
-      riemannianVolume I M A = riemannianVolume I M univ - ENNReal.ofReal t ∧
+      volumeMeasure I M A = volumeMeasure I M univ - ENNReal.ofReal t ∧
       hypersurfaceMeasure I M (frontier A) ^ 2 ≤ ENNReal.ofReal (K * t) := by
   have : Nontrivial E := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
@@ -241,12 +242,12 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
   set w := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
   have hw0 : 0 < w.toReal := ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne'
     measure_ball_lt_top.ne
-  have hvol : riemannianVolume I M = μHE[n] := riemannianVolume_eq_euclideanHausdorffMeasure I M
+  have hvol : volumeMeasure I M = μHE[n] := rfl
   have : IsFiniteMeasure (μHE[n] : Measure M) := hvol ▸ inferInstance
-  have hbounds : ∀ ρ, 0 ≤ ρ → ρ ≤ R → (riemannianVolume I M (B ρ)).toReal ≤
-      2 ^ n * w.toReal * ρ ^ n ∧ w.toReal * ρ ^ n ≤ 2 ^ n * (riemannianVolume I M (B ρ)).toReal :=
+  have hbounds : ∀ ρ, 0 ≤ ρ → ρ ≤ R → (volumeMeasure I M (B ρ)).toReal ≤
+      2 ^ n * w.toReal * ρ ^ n ∧ w.toReal * ρ ^ n ≤ 2 ^ n * (volumeMeasure I M (B ρ)).toReal :=
     fun ρ h0 hρ ↦ hvol ▸ measure_image_symm_closedBall_bounds φ hL hLs h0 (hsub ρ hρ)
-  set f : ℝ → ℝ := fun ρ ↦ (riemannianVolume I M (B ρ)).toReal
+  set f : ℝ → ℝ := fun ρ ↦ (volumeMeasure I M (B ρ)).toReal
   have hcont : ∀ ρ₀ < R, ContinuousAt f ρ₀ := fun ρ₀ hρ₀ ↦ by
     have h := continuousAt_measure_image_symm_closedBall (n := n) φ (by omega) hLs
       (hsub R le_rfl) hρ₀
@@ -303,9 +304,9 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
 /-- On a compact manifold of dimension at least `2`, `H(x) ≤ C (|M| - x)` for `x` near `|M|`. -/
 theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
     (hdim : 2 ≤ finrank ℝ E) {h : ℝ → ℝ} (hiso : IsoperimetricInequality I M h) :
-    ∃ C > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ massInterval (riemannianVolume I M univ),
-      (riemannianVolume I M univ).toReal - δ < x →
-      h x ≤ C * ((riemannianVolume I M univ).toReal - x) := by
+    ∃ C > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ massInterval (volumeMeasure I M univ),
+      (volumeMeasure I M univ).toReal - δ < x →
+      h x ≤ C * ((volumeMeasure I M univ).toReal - x) := by
   rcases isEmpty_or_nonempty M with hM | hM
   · refine ⟨1, one_pos, 1, one_pos, fun x hx _ ↦ ?_⟩
     have h2 := hx.2
@@ -313,11 +314,11 @@ theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
     exact absurd h2 ENNReal.not_lt_zero
   obtain ⟨K, hK, δ, hδ, hA⟩ := exists_small_balls (I := I) (M := M) hdim
   refine ⟨K, hK, δ, hδ, fun x hx hxδ ↦ ?_⟩
-  set V := riemannianVolume I M univ
+  set V := volumeMeasure I M univ
   have hVt : V ≠ ⊤ := measure_ne_top _ _
   have hxV : x < V.toReal := (ENNReal.ofReal_lt_iff_lt_toReal hx.1.le hVt).1 hx.2
   obtain ⟨A, hAo, hAs, hAv, hAa⟩ := hA (V.toReal - x) ⟨sub_pos.2 hxV, by linarith⟩
-  have hAx : (riemannianVolume I M A).toReal = x := by
+  have hAx : (volumeMeasure I M A).toReal = x := by
     rw [hAv, ENNReal.toReal_sub_of_le, ENNReal.toReal_ofReal (sub_nonneg.2 hxV.le)]
     · ring
     · exact (ENNReal.ofReal_le_iff_le_toReal hVt).2 (by linarith [hx.1])

@@ -291,6 +291,7 @@ theorem volume_proj_le [MeasurableSpace M] [BorelSpace M] (hη : η < 1) {s : �
 
 end GraphChart
 
+omit [SecondCountableTopology M] in
 /-- Every boundary point lies in an open box whose boundary meets `∂A` in a null set. -/
 theorem exists_box [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (hA : IsOpen A)
     (hsm : HasSmoothBoundary I A) (hη0 : 0 < η) (hη1 : η < 1) (m : Measure M)

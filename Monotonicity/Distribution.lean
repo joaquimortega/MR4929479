@@ -48,36 +48,36 @@ private theorem isOpen_massInterval (V : ℝ≥0∞) : IsOpen (massInterval V) :
 private theorem ordConnected_massInterval (V : ℝ≥0∞) : (massInterval V).OrdConnected :=
   ⟨fun _ hx _ hz _ hy ↦ ⟨hx.1.trans_le hy.1, (ENNReal.ofReal_le_ofReal hy.2).trans_lt hz.2⟩⟩
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 private theorem continuousOn_div_h (hiso : IsoperimetricInequality I M h) :
-    ContinuousOn (fun y ↦ y / h y) (massInterval (riemannianVolume I M univ)) :=
+    ContinuousOn (fun y ↦ y / h y) (massInterval (volumeMeasure I M univ)) :=
   continuousOn_id.div hiso.contDiffOn.continuousOn fun y hy ↦ (hiso.pos y hy).ne'
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- The function `y / H(y)` is integrable between two values of `(0, |M|)`. -/
 theorem IsoperimetricInequality.intervalIntegrable_div
     (hiso : IsoperimetricInequality I M h) {x y : ℝ}
-    (hx : x ∈ massInterval (riemannianVolume I M univ))
-    (hy : y ∈ massInterval (riemannianVolume I M univ)) :
+    (hx : x ∈ massInterval (volumeMeasure I M univ))
+    (hy : y ∈ massInterval (volumeMeasure I M univ)) :
     IntervalIntegrable (fun y ↦ y / h y) volume x y :=
   ((continuousOn_div_h hiso).mono
     ((ordConnected_massInterval _).uIcc_subset hx hy)).intervalIntegrable
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- The integral of `y / H(y)` over an interval of `(0, |M|)` is not negative. -/
 theorem IsoperimetricInequality.integral_div_nonneg (hiso : IsoperimetricInequality I M h) {x y : ℝ}
-    (hx : x ∈ massInterval (riemannianVolume I M univ))
-    (hy : y ∈ massInterval (riemannianVolume I M univ)) (hxy : x ≤ y) :
+    (hx : x ∈ massInterval (volumeMeasure I M univ))
+    (hy : y ∈ massInterval (volumeMeasure I M univ)) (hxy : x ≤ y) :
     0 ≤ ∫ z in x..y, z / h z := by
   refine intervalIntegral.integral_nonneg hxy fun z hz ↦ ?_
   have hz' := (ordConnected_massInterval _).out hx hy hz
   exact (div_pos hz'.1 (hiso.pos z hz')).le
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 private theorem le_of_integral_div_h_le (hiso : IsoperimetricInequality I M h) {a x y : ℝ}
-    (ha : a ∈ massInterval (riemannianVolume I M univ))
-    (hx : x ∈ massInterval (riemannianVolume I M univ))
-    (hy : y ∈ massInterval (riemannianVolume I M univ))
+    (ha : a ∈ massInterval (volumeMeasure I M univ))
+    (hx : x ∈ massInterval (volumeMeasure I M univ))
+    (hy : y ∈ massInterval (volumeMeasure I M univ))
     (hle : ∫ z in a..x, z / h z ≤ ∫ z in a..y, z / h z) : x ≤ y := by
   by_contra hlt
   push Not at hlt
@@ -90,10 +90,10 @@ private theorem le_of_integral_div_h_le (hiso : IsoperimetricInequality I M h) {
     (hiso.intervalIntegrable_div ha hy)
   linarith
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 private theorem hasDerivAt_integral_div_h (hiso : IsoperimetricInequality I M h) {a y : ℝ}
-    (ha : a ∈ massInterval (riemannianVolume I M univ))
-    (hy : y ∈ massInterval (riemannianVolume I M univ)) :
+    (ha : a ∈ massInterval (volumeMeasure I M univ))
+    (hy : y ∈ massInterval (volumeMeasure I M univ)) :
     HasDerivAt (fun x ↦ ∫ z in a..x, z / h z) (y / h y) y :=
   intervalIntegral.integral_hasDerivAt_right (hiso.intervalIntegrable_div ha hy)
     ((continuousOn_div_h hiso).stronglyMeasurableAtFilter (isOpen_massInterval _) y hy)
@@ -111,18 +111,18 @@ private theorem absolutelyContinuousOnInterval_comp {Φ f : ℝ → ℝ} {a b : 
   exact Finset.sum_le_sum fun i hi ↦
     hΦ.dist_le_mul _ (hfT (hP.1 i hi).1) _ (hfT (hP.1 i hi).2)
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- A solution of (1.3) reaches no value near `|M|` in finite time: the integral of `y / H(y)`
 diverges at `|M|`. -/
 private theorem exists_le_integral_div_h_of_le {V a C δ : ℝ}
-    (hiso : IsoperimetricInequality I M h) (hV : riemannianVolume I M univ = ENNReal.ofReal V)
-    (ha : a ∈ massInterval (riemannianVolume I M univ)) (haV : a < V) (hC : 0 < C) (hδ : 0 < δ)
-    (hH : ∀ x ∈ massInterval (riemannianVolume I M univ), V - δ < x → h x ≤ C * (V - x))
+    (hiso : IsoperimetricInequality I M h) (hV : volumeMeasure I M univ = ENNReal.ofReal V)
+    (ha : a ∈ massInterval (volumeMeasure I M univ)) (haV : a < V) (hC : 0 < C) (hδ : 0 < δ)
+    (hH : ∀ x ∈ massInterval (volumeMeasure I M univ), V - δ < x → h x ≤ C * (V - x))
     {K : ℝ} (hK : 0 ≤ K) :
-    ∃ b ∈ massInterval (riemannianVolume I M univ), a ≤ b ∧ K ≤ ∫ y in a..b, y / h y := by
+    ∃ b ∈ massInterval (volumeMeasure I M univ), a ≤ b ∧ K ≤ ∫ y in a..b, y / h y := by
   have hapos := ha.1
   have hVpos : 0 < V := hapos.trans haV
-  have hmass : ∀ y, 0 < y → y < V → y ∈ massInterval (riemannianVolume I M univ) :=
+  have hmass : ∀ y, 0 < y → y < V → y ∈ massInterval (volumeMeasure I M univ) :=
     fun y hy hyV ↦ ⟨hy, hV ▸ (ENNReal.ofReal_lt_ofReal_iff hVpos).2 hyV⟩
   obtain ⟨x₀, hx₀⟩ : ∃ x₀, x₀ = max (max a (V - δ / 2)) (V / 2) := ⟨_, rfl⟩
   have hax : a ≤ x₀ := hx₀ ▸ (le_max_left _ _).trans (le_max_left _ _)
@@ -172,9 +172,9 @@ private theorem exists_le_integral_div_h_of_le {V a C δ : ℝ}
 
 omit [Nontrivial E] in
 private theorem exists_le_integral_div_h [CompactSpace M] (hiso : IsoperimetricInequality I M h)
-    (hdim : 2 ≤ finrank ℝ E) (hV : riemannianVolume I M univ ≠ ⊤) {a : ℝ}
-    (ha : a ∈ massInterval (riemannianVolume I M univ)) (K : ℝ) :
-    ∃ b ∈ massInterval (riemannianVolume I M univ), a ≤ b ∧ K ≤ ∫ y in a..b, y / h y := by
+    (hdim : 2 ≤ finrank ℝ E) (hV : volumeMeasure I M univ ≠ ⊤) {a : ℝ}
+    (ha : a ∈ massInterval (volumeMeasure I M univ)) (K : ℝ) :
+    ∃ b ∈ massInterval (volumeMeasure I M univ), a ≤ b ∧ K ≤ ∫ y in a..b, y / h y := by
   obtain ⟨C, hC, δ, hδ, hH⟩ := hiso.exists_le_mul_sub hdim
   have haV := (ENNReal.ofReal_lt_iff_lt_toReal ha.1.le hV).1 ha.2
   obtain ⟨b, hb, hab, hle⟩ := exists_le_integral_div_h_of_le hiso
@@ -183,18 +183,18 @@ private theorem exists_le_integral_div_h [CompactSpace M] (hiso : IsoperimetricI
 
 /-! ### The distribution function -/
 
-omit [I.Boundaryless] [T3Space M] [Nontrivial E] in
+omit [Nontrivial E] in
 private theorem volume_superlevel_lt_top (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
-    (ht : τ < t) : riemannianVolume I M {x ∈ U | t ≤ u x} < ⊤ :=
+    (ht : τ < t) : volumeMeasure I M {x ∈ U | t ≤ u x} < ⊤ :=
   (hu.isCompact t ht).measure_lt_top
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [Nontrivial E] in
 private theorem superlevelVolume_anti (hu : IsSuperlevelAdmissible I u U τ c) {s t : ℝ}
     (hs : τ < s) (hst : s ≤ t) : superlevelVolume I u U t ≤ superlevelVolume I u U s :=
   ENNReal.toReal_mono (volume_superlevel_lt_top hu hs).ne
     (measure_mono fun _ hx ↦ ⟨hx.1, hst.trans hx.2⟩)
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [Nontrivial E] in
 private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hne : ∃ x ∈ U, t < u x) : 0 < superlevelVolume I u U t := by
   refine ENNReal.toReal_pos (ne_of_gt ?_) (volume_superlevel_lt_top hu ht).ne
@@ -203,11 +203,11 @@ private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t
   exact (ho.measure_pos _ hne).trans_le
     (measure_mono fun x hx ↦ ⟨hx.1, le_of_lt (show t < u x from hx.2)⟩)
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [Nontrivial E] in
 private theorem superlevelVolume_mem_massInterval (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hpos : 0 < superlevelVolume I u U t)
-    (hlt : riemannianVolume I M {x ∈ U | t ≤ u x} < riemannianVolume I M univ) :
-    superlevelVolume I u U t ∈ massInterval (riemannianVolume I M univ) :=
+    (hlt : volumeMeasure I M {x ∈ U | t ≤ u x} < volumeMeasure I M univ) :
+    superlevelVolume I u U t ∈ massInterval (volumeMeasure I M univ) :=
   ⟨hpos, by rwa [superlevelVolume, ENNReal.ofReal_toReal (volume_superlevel_lt_top hu ht).ne]⟩
 
 omit [MeasurableSpace M] [BorelSpace M] [Nontrivial E] in
@@ -295,6 +295,7 @@ theorem IsSuperlevelAdmissible.exists_isMorseC2On_near (hu : IsSuperlevelAdmissi
     have hax := hmem x hxL (EReal.coe_lt_coe_iff.1 ht)
     have := hu.le_laplaceBeltrami x (hWU hx)
       (ha.trans (EReal.coe_lt_coe_iff.2 hax))
+    rw [laplacian_eq_laplaceBeltrami]
     linarith [(hest x hxL).2]
 
 /-- `le_integral` up to an error `δ`, from the approximation of `u` by a smooth Morse function. -/
@@ -302,16 +303,16 @@ private theorem IsSuperlevelAdmissible.sub_div_le_integral
     (hiso : IsoperimetricInequality I M h) (hc : 0 < c) (hu : IsSuperlevelAdmissible I u U τ c)
     {a s t δ : ℝ} (ha : τ < a) (has : a < s) (hs : τ < s) (hst : s < t)
     (ht : 0 < superlevelVolume I u U t)
-    (hV : superlevelVolume I u U s ∈ massInterval (riemannianVolume I M univ))
+    (hV : superlevelVolume I u U s ∈ massInterval (volumeMeasure I M univ))
     (hδ : 0 < δ) (h1 : a + δ < s) (h2 : s + δ < t - δ) :
     (t - s - 2 * δ) / (c + δ) ≤
       ∫ y in (superlevelVolume I u U t)..(superlevelVolume I u U s), y / h y := by
   set μ := superlevelVolume I u U
   have hts : μ t ≤ μ s := superlevelVolume_anti hu hs hst.le
-  have hμt : μ t ∈ massInterval (riemannianVolume I M univ) :=
+  have hμt : μ t ∈ massInterval (volumeMeasure I M univ) :=
     ⟨ht, (ENNReal.ofReal_le_ofReal hts).trans_lt hV.2⟩
   set Φ : ℝ → ℝ := fun x ↦ ∫ y in (μ t)..x, y / h y with hΦ
-  have hIcc : Icc (μ t) (μ s) ⊆ massInterval (riemannianVolume I M univ) :=
+  have hIcc : Icc (μ t) (μ s) ⊆ massInterval (volumeMeasure I M univ) :=
     (ordConnected_massInterval _).out hμt hV
   have hΦd : ∀ x ∈ Icc (μ t) (μ s), HasDerivAt Φ (x / h x) x := fun x hx ↦
     hasDerivAt_integral_div_h hiso hμt (hIcc hx)
@@ -396,7 +397,7 @@ least `(t - s) / c`. -/
 theorem IsSuperlevelAdmissible.le_integral (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U τ c) {s t : ℝ} (hs : τ < s) (hst : s < t)
     (ht : 0 < superlevelVolume I u U t)
-    (hV : superlevelVolume I u U s ∈ massInterval (riemannianVolume I M univ)) :
+    (hV : superlevelVolume I u U s ∈ massInterval (volumeMeasure I M univ)) :
     (t - s) / c ≤ ∫ y in (superlevelVolume I u U t)..(superlevelVolume I u U s), y / h y := by
   obtain ⟨a, ha, has⟩ := EReal.lt_iff_exists_real_btwn.1 hs
   replace has : a < s := EReal.coe_lt_coe_iff.1 has
@@ -421,7 +422,7 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
     ∃ g : ℝ → ℝ, g t₂ = superlevelVolume I u U t₂ ∧ IsODESolution h c g (Icc t₁ t₂) ∧
       ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume I u U t := by
   have hh := hiso.contDiffOn.continuousOn
-  set V := riemannianVolume I M univ with hVdef
+  set V := volumeMeasure I M univ with hVdef
   set μ := superlevelVolume I u U with hμ
   have hτ : ∀ r, t₁ ≤ r → τ < (r : EReal) := fun r hr ↦
     h1.trans_le (EReal.coe_le_coe_iff.2 hr)
@@ -440,7 +441,7 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
     have h4 := hu.le_integral hiso hc (hτ _ hr.1) hr2 h2pos hμr
     rw [← h3, hg2] at h4
     exact le_of_integral_div_h_le hiso (hg2 ▸ hgV t₂ ht2) (hgV r hr) hμr h4
-  by_cases hlt : riemannianVolume I M {x ∈ U | t₁ ≤ u x} < V
+  by_cases hlt : volumeMeasure I M {x ∈ U | t₁ ≤ u x} < V
   · have h1mass : μ t₁ ∈ massInterval V := superlevelVolume_mem_massInterval hu h1
       (h2pos.trans_le (hanti t₁ (left_mem_Icc.2 h12.le)).1) hlt
     have h12' := (hanti t₁ (left_mem_Icc.2 h12.le)).1
@@ -457,11 +458,11 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
     push Not at hlt
     have hK := hu.isCompact t₁ h1
     have hfin := volume_superlevel_lt_top hu h1
-    have hKV : riemannianVolume I M {x ∈ U | t₁ ≤ u x} = V :=
+    have hKV : volumeMeasure I M {x ∈ U | t₁ ≤ u x} = V :=
       le_antisymm (measure_mono (subset_univ _)) hlt
     have hVtop : V ≠ ⊤ := (hKV ▸ hfin).ne
     have hKuniv : {x ∈ U | t₁ ≤ u x} = univ := by
-      have h0 : riemannianVolume I M {x ∈ U | t₁ ≤ u x}ᶜ = 0 := by
+      have h0 : volumeMeasure I M {x ∈ U | t₁ ≤ u x}ᶜ = 0 := by
         rw [measure_compl hK.measurableSet hfin.ne, ← hVdef, hKV, tsub_self]
       exact compl_empty_iff.1 ((hK.isClosed.isOpen_compl.measure_eq_zero_iff _).1 h0)
     have hcpt : CompactSpace M := ⟨hKuniv ▸ hK⟩
@@ -495,16 +496,16 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
 theorem IsSuperlevelAdmissible.isODESolution_le (hiso : IsoperimetricInequality I M h)
     (hc : 0 < c) (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
     {g : ℝ → ℝ} (hg : IsODESolution h c g (Icc t₁ t₂))
-    (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (riemannianVolume I M univ))
+    (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (volumeMeasure I M univ))
     (h2 : g t₂ ≤ superlevelVolume I u U t₂) : g t₁ ≤ superlevelVolume I u U t₁ := by
   have ht1 : t₁ ∈ Icc t₁ t₂ := left_mem_Icc.2 h12.le
   have ht2 : t₂ ∈ Icc t₁ t₂ := right_mem_Icc.2 h12.le
   have h2pos : 0 < superlevelVolume I u U t₂ := (hgV t₂ ht2).1.trans_le h2
   have h21 := superlevelVolume_anti hu h1 h12.le
   have hfin := volume_superlevel_lt_top hu h1
-  by_cases hlt : riemannianVolume I M {x ∈ U | t₁ ≤ u x} < riemannianVolume I M univ
+  by_cases hlt : volumeMeasure I M {x ∈ U | t₁ ≤ u x} < volumeMeasure I M univ
   · have h1mass := superlevelVolume_mem_massInterval hu h1 (h2pos.trans_le h21) hlt
-    have h2mass : superlevelVolume I u U t₂ ∈ massInterval (riemannianVolume I M univ) :=
+    have h2mass : superlevelVolume I u U t₂ ∈ massInterval (volumeMeasure I M univ) :=
       ⟨h2pos, (ENNReal.ofReal_le_ofReal h21).trans_lt h1mass.2⟩
     have h3 := hg.integral_eq hc hiso.contDiffOn.continuousOn hiso.pos ordConnected_Icc hgV
       ht1 ht2
@@ -542,10 +543,10 @@ theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I M h
     rw [derivWithin_of_isOpen hS ht, show deriv (-μ) t = -deriv μ t from deriv.neg] at h1
     linarith
   have hfin := volume_superlevel_lt_top hu ht
-  by_cases hlt : riemannianVolume I M {x ∈ U | t ≤ u x} < riemannianVolume I M univ
+  by_cases hlt : volumeMeasure I M {x ∈ U | t ≤ u x} < volumeMeasure I M univ
   swap
   · push Not at hlt
-    have hV : riemannianVolume I M {x ∈ U | t ≤ u x} = riemannianVolume I M univ :=
+    have hV : volumeMeasure I M {x ∈ U | t ≤ u x} = volumeMeasure I M univ :=
       le_antisymm (measure_mono (subset_univ _)) hlt
     have h0 : h (μ t) = 0 := by
       rw [hμ, superlevelVolume, hV]
@@ -557,7 +558,7 @@ theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I M h
     (hasDerivAt_integral_div_h hiso htmass htmass).comp t hd.hasDerivAt
   have hslope : μ t / h (μ t) * deriv μ t ≤ -(1 / c) := by
     refine le_of_tendsto (hΦd.tendsto_slope.mono_left (nhdsLT_le_nhdsNE t)) ?_
-    have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (riemannianVolume I M univ) :=
+    have hm : ∀ᶠ s in 𝓝[<] t, μ s ∈ massInterval (volumeMeasure I M univ) :=
       (hd.continuousAt.eventually_mem
         ((isOpen_massInterval _).mem_nhds htmass)).filter_mono nhdsWithin_le_nhds
     have hsS : ∀ᶠ s in 𝓝[<] t, s ∈ S := mem_nhdsWithin_of_mem_nhds (hS.mem_nhds ht)

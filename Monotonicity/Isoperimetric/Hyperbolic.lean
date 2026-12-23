@@ -261,8 +261,8 @@ private theorem ball_add_subset_thickening (o : UpperHalfPlane) {r ε : ℝ} (hr
   · rw [← hgx, TauCeti.UpperHalfPlane.dist_geodesicLine, abs_of_nonneg htd0]
     exact htd'
 
-/-- **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`. -/
-theorem isoperimetricInequality_upperHalfPlane :
+/-- The isoperimetric inequality of the hyperbolic plane, for the Poincaré metric of Tau Ceti. -/
+theorem isoperimetricInequality_upperHalfPlane_poincare :
     IsoperimetricInequality 𝓘(ℝ, ℂ) UpperHalfPlane fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   have hvol : riemannianVolume 𝓘(ℝ, ℂ) UpperHalfPlane = volume :=
     UpperHalfPlane.riemannianVolume_eq_volume
@@ -305,5 +305,33 @@ theorem isoperimetricInequality_upperHalfPlane :
       UpperHalfPlane.I hAr.ge ε
     rw [← hball _ (add_pos hr0 hε).le]
     exact (measure_mono (ball_add_subset_thickening _ hr0 hε)).trans h
+
+/-- The derivative of the inclusion of the upper half-plane in `ℂ` is the identity. -/
+theorem mvfderiv_upperHalfPlane_coe (z : UpperHalfPlane) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
+    mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z v = tangentSpaceCastModel 𝓘(ℝ, ℂ) z v := by
+  have h : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) UpperHalfPlane.coe z (ContinuousLinearMap.id ℝ ℂ) := by
+    refine ⟨UpperHalfPlane.continuous_coe.continuousAt, ?_⟩
+    refine (hasFDerivWithinAt_id _ _).congr_of_eventuallyEq ?_ ?_
+    · filter_upwards [extChartAt_target_mem_nhdsWithin (I := 𝓘(ℝ, ℂ)) z] with w hw
+      exact (extChartAt 𝓘(ℝ, ℂ) z).right_inv hw
+    · exact (extChartAt 𝓘(ℝ, ℂ) z).right_inv (mem_extChartAt_target z)
+  rw [mvfderiv, h.mfderiv]
+  rfl
+
+/-- **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`. The
+Riemannian structure `g` is that of the upper half-plane, `⟪v, w⟫ = ⟪dι(v), dι(w)⟫ / (Im z)²` for
+the inclusion `ι` in `ℂ`. -/
+theorem isoperimetricInequality_upperHalfPlane
+    (g : RiemannianBundle fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+    (_ : IsContinuousRiemannianBundle ℂ fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+    (hg : ∀ (z : UpperHalfPlane) (v w : TangentSpace 𝓘(ℝ, ℂ) z),
+      inner ℝ v w = inner ℝ (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z v)
+        (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z w) / z.im ^ 2) :
+    IsoperimetricInequality 𝓘(ℝ, ℂ) UpperHalfPlane fun x ↦ 4 * Real.pi * x + x ^ 2 := by
+  obtain rfl : g = UpperHalfPlane.instRiemannianBundle :=
+    riemannianBundle_ext _ _ fun z v w ↦ (hg z v w).trans <| by
+      rw [mvfderiv_upperHalfPlane_coe, mvfderiv_upperHalfPlane_coe]
+      exact (UpperHalfPlane.inner_tangentSpace z v w).symm
+  exact isoperimetricInequality_upperHalfPlane_poincare
 
 end Monotonicity

@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Monotonicity.Geometry.Bridge
 public import Monotonicity.Geometry.Coarea
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
@@ -244,7 +245,7 @@ private lemma superlevelVolume_eq_sub_integral (hu : IsSuperlevelAdmissible I u 
       (riemannianVolume I M (U ∩ u ⁻¹' Ico a s)).toReal := by
     rw [intervalIntegral.integral_of_le hs.1, ← integral_Ico_eq_integral_Ioc, hslice,
       integral_toReal hJ.restrict (ae_lt_top' hJ.restrict (hfin' s))]
-  rw [superlevelVolume, superlevelVolume, h3, hadd, ENNReal.toReal_add h1 h2]
+  rw [superlevelVolume_eq, superlevelVolume_eq, h3, hadd, ENNReal.toReal_add h1 h2]
   ring
 
 /-- The distribution function of a Morse function is locally absolutely continuous. -/
@@ -667,7 +668,7 @@ private lemma ae_levelGrad_le (hu : IsSuperlevelAdmissible I u U τ c) (hc : 0 <
     swap
     · exact Eventually.of_forall fun r h ↦ (hq h).elim
     filter_upwards [ae_levelGrad_le_of_lt hu hc hq] with r hr _ h
-    rw [ENNReal.ofReal_mul hc.le, superlevelVolume,
+    rw [ENNReal.ofReal_mul hc.le, superlevelVolume_eq,
       ENNReal.ofReal_toReal (hu.isCompact _ hq).measure_lt_top.ne]
     exact hr h
   filter_upwards [ae_all_iff.2 key, ae_hasDerivAt_superlevelVolume hu hm] with t ht hd hτ
@@ -766,7 +767,7 @@ private lemma sq_measure_level_le (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ)
     rw [← ENNReal.rpow_natCast, ← ENNReal.rpow_mul]; norm_num
   rw [mul_pow, hsq', hsq']
 
-omit [I.Boundaryless] [Nontrivial E] in
+omit [Nontrivial E] in
 /-- **Steps (2) and (3)** at a level `t` without critical points, where `μ` is continuous and
 `∫ |∇u| dℋ ≤ c μ(t)`: the isoperimetric inequality gives `H(μ) ≤ c μ ∫ |∇u|⁻¹ dℋ`. -/
 private lemma le_mul_levelInv (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
@@ -774,18 +775,18 @@ private lemma le_mul_levelInv (hiso : IsoperimetricInequality I M h) (hc : 0 < c
     (hτ : τ < t) (hcrit : ∀ x ∈ U, u x = t → mfderiv I 𝓘(ℝ) u x ≠ 0)
     (hcont : ContinuousAt (superlevelVolume I u U) t) (hfin : levelInv I u U t ≠ ⊤)
     (hD : levelGrad I u U t ≤ ENNReal.ofReal (c * superlevelVolume I u U t))
-    (hmass : superlevelVolume I u U t ∈ massInterval (riemannianVolume I M univ)) :
+    (hmass : superlevelVolume I u U t ∈ massInterval (volumeMeasure I M univ)) :
     h (superlevelVolume I u U t) ≤
       c * superlevelVolume I u U t * (levelInv I u U t).toReal := by
   have hcpt := hu.isCompact t hτ
   obtain ⟨hA, hAc, hAs, hAf⟩ := hasSmoothBoundary_superlevel hu.isOpen hs hcpt hcrit
   set A := {x ∈ U | t < u x}
   set μ := superlevelVolume I u U
-  have hAle : riemannianVolume I M A ≤ riemannianVolume I M {x ∈ U | t ≤ u x} :=
+  have hAle : volumeMeasure I M A ≤ volumeMeasure I M {x ∈ U | t ≤ u x} :=
     measure_mono fun x hx ↦ ⟨hx.1, hx.2.le⟩
-  have hAt : riemannianVolume I M A ≠ ⊤ := ne_top_of_le_ne_top hcpt.measure_lt_top.ne hAle
+  have hAt : volumeMeasure I M A ≠ ⊤ := ne_top_of_le_ne_top hcpt.measure_lt_top.ne hAle
   -- continuity of `μ` shows that the level set has no volume
-  have hvol : (riemannianVolume I M A).toReal = μ t := by
+  have hvol : (volumeMeasure I M A).toReal = μ t := by
     refine le_antisymm (ENNReal.toReal_mono hcpt.measure_lt_top.ne hAle) ?_
     refine le_of_tendsto (hcont.tendsto.mono_left (nhdsWithin_le_nhds (s := Ioi t))) ?_
     filter_upwards [self_mem_nhdsWithin] with s hs'
@@ -822,19 +823,19 @@ theorem IsSuperlevelAdmissible.ae_deriv_le_of_contMDiffOn
     obtain ⟨x, hx, hxt⟩ := hne
     have hA : IsOpen {x ∈ U | t < u x} :=
       hs.continuousOn.isOpen_inter_preimage hu.isOpen isOpen_Ioi
-    have h0 := hA.measure_pos (riemannianVolume I M) ⟨x, hx, hxt⟩
+    have h0 := hA.measure_pos (volumeMeasure I M) ⟨x, hx, hxt⟩
     exact ENNReal.toReal_pos (h0.trans_le (measure_mono
       (t := {x ∈ U | t ≤ u x}) fun y hy ↦ ⟨hy.1, hy.2.le⟩)).ne' hcpt.measure_lt_top.ne
-  have hofReal : ENNReal.ofReal μ = riemannianVolume I M {x ∈ U | t ≤ u x} :=
+  have hofReal : ENNReal.ofReal μ = volumeMeasure I M {x ∈ U | t ≤ u x} :=
     ENNReal.ofReal_toReal hcpt.measure_lt_top.ne
-  have hle : ENNReal.ofReal μ ≤ riemannianVolume I M univ :=
+  have hle : ENNReal.ofReal μ ≤ volumeMeasure I M univ :=
     hofReal ▸ measure_mono (subset_univ _)
   rcases hle.lt_or_eq with hlt | heq
   · have h1 := le_mul_levelInv hiso hc hu hs hτ (fun x hx hxt h0 ↦ ht ⟨x, ⟨hx, h0⟩, hxt⟩)
       hd.continuousAt hfin (hD hτ) ⟨hμpos, hlt⟩
     rw [neg_le_neg_iff, div_le_iff₀ (mul_pos hc hμpos), mul_comm]
     exact h1
-  · have htop : riemannianVolume I M univ ≠ ⊤ := heq ▸ ENNReal.ofReal_ne_top
+  · have htop : volumeMeasure I M univ ≠ ⊤ := heq ▸ ENNReal.ofReal_ne_top
     have h0 : h μ = 0 := by
       have := hiso.eq_zero htop
       rwa [← heq, ENNReal.toReal_ofReal hμpos.le] at this

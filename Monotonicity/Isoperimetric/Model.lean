@@ -5,6 +5,7 @@ Authors: Joaquim Ortega-Cerdà
 -/
 module
 
+public import Monotonicity.Geometry.Bridge
 public import Monotonicity.Isoperimetric.Minkowski
 public import Monotonicity.Isoperimetric.Polarization
 
@@ -47,7 +48,9 @@ theorem IsoperimetricInequality.of_thickening [Nontrivial E] {h v v' : ℝ → �
           ENNReal.ofReal (v (r + ε)) ≤ riemannianVolume I M (Metric.thickening ε A)) :
     IsoperimetricInequality I M h := by
   let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
-  refine ⟨hh, hpos, hzero, fun A hA hAc hsm hmem ↦ ?_⟩
+  have hV := volumeMeasure_eq_riemannianVolume I M
+  refine ⟨hV ▸ hh, hV ▸ hpos, hV ▸ hzero, fun A hA hAc hsm hmem ↦ ?_⟩
+  rw [hV] at hmem ⊢
   rcases eq_or_ne (hypersurfaceMeasure I M (frontier A)) ⊤ with htop | htop
   · simp [htop]
   set x := (riemannianVolume I M A).toReal with hx

@@ -71,6 +71,8 @@ private theorem exists_isReflection_complex (x y : ℂ) (hxy : x ≠ y) :
     have : 0 < ‖e‖ := norm_pos_iff.2 he0
     positivity
 
+attribute [local instance] isContinuousRiemannianBundle_complex
+
 /-- **The isoperimetric inequality of the plane**: `|∂A|² ≥ 4π |A|`. -/
 theorem isoperimetricInequality_complex :
     IsoperimetricInequality 𝓘(ℝ, ℂ) ℂ fun x ↦ 4 * Real.pi * x := by

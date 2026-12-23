@@ -17,7 +17,7 @@ different for linear `G`: then there is equality for every `u`.
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity

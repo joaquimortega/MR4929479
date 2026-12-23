@@ -18,7 +18,7 @@ equality only if `f` is constant.
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Metric Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Metric Bundle
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity

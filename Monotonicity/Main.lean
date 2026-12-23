@@ -38,19 +38,19 @@ function of `u` crosses a solution of (1.3) at most once. -/
 theorem IsSuperlevelAdmissible.singleCrossing (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U ⊥ c) {ν : ℝ → ℝ} {t₀ : ℝ}
     (hν : IsODESolution h c ν (Iio t₀))
-    (hνV : ∀ t < t₀, ν t ∈ massInterval (riemannianVolume I M univ)) :
-    SingleCrossing ((riemannianVolume I M).restrict U) u ν t₀ := by
+    (hνV : ∀ t < t₀, ν t ∈ massInterval (volumeMeasure I M univ)) :
+    SingleCrossing ((volumeMeasure I M).restrict U) u ν t₀ := by
   have hh := hiso.contDiffOn.continuousOn
-  have hreal : ∀ t : ℝ, ((riemannianVolume I M).restrict U).real {x | t ≤ u x} =
+  have hreal : ∀ t : ℝ, ((volumeMeasure I M).restrict U).real {x | t ≤ u x} =
       superlevelVolume I u U t := fun t ↦ by
     rw [measureReal_def, Measure.restrict_apply' hu.isOpen.measurableSet, inter_comm]
     rfl
-  have hfin : ∀ t : ℝ, riemannianVolume I M {x ∈ U | t ≤ u x} < ⊤ := fun t ↦
+  have hfin : ∀ t : ℝ, volumeMeasure I M {x ∈ U | t ≤ u x} < ⊤ := fun t ↦
     (hu.isCompact t (EReal.bot_lt_coe t)).measure_lt_top
   -- the restriction of the solution to `[s, t]`
   have hsol : ∀ s t : ℝ, t < t₀ → IsODESolution h c ν (Icc s t) := fun s t ht r hr ↦
     (hν r (hr.2.trans_lt ht)).mono fun x hx ↦ hx.2.trans_lt ht
-  have hmass : ∀ s t : ℝ, t < t₀ → ∀ r ∈ Icc s t, ν r ∈ massInterval (riemannianVolume I M univ) :=
+  have hmass : ∀ s t : ℝ, t < t₀ → ∀ r ∈ Icc s t, ν r ∈ massInterval (volumeMeasure I M univ) :=
     fun s t ht r hr ↦ hνV r (hr.2.trans_lt ht)
   refine ⟨hu.contMDiffOn.continuousOn.aemeasurable hu.isOpen.measurableSet, fun t ↦ ?_,
     fun s t hst ht hle ↦ ?_, fun s t hst ht hlt ↦ ?_⟩
@@ -64,8 +64,8 @@ theorem IsSuperlevelAdmissible.singleCrossing (hiso : IsoperimetricInequality I 
     have htpos : 0 < superlevelVolume I u U t := hνt.1.trans hlt
     have hμle : superlevelVolume I u U t ≤ superlevelVolume I u U s :=
       ENNReal.toReal_mono (hfin s).ne (measure_mono fun x hx ↦ ⟨hx.1, hst.le.trans hx.2⟩)
-    by_cases hV : superlevelVolume I u U s ∈ massInterval (riemannianVolume I M univ)
-    · have htm : superlevelVolume I u U t ∈ massInterval (riemannianVolume I M univ) :=
+    by_cases hV : superlevelVolume I u U s ∈ massInterval (volumeMeasure I M univ)
+    · have htm : superlevelVolume I u U t ∈ massInterval (volumeMeasure I M univ) :=
         ⟨htpos, (ENNReal.ofReal_le_ofReal hμle).trans_lt hV.2⟩
       have h1 := hu.le_integral hiso hc (EReal.bot_lt_coe s) hst htpos hV
       have h2 := (hsol s t ht).integral_eq hc hh hiso.pos ordConnected_Icc (hmass s t ht)
@@ -87,7 +87,7 @@ theorem IsSuperlevelAdmissible.singleCrossing (hiso : IsoperimetricInequality I 
         (hiso.intervalIntegrable_div hνt htm) (hiso.intervalIntegrable_div htm hνs)
       linarith
     · -- `{u ≥ s}` has full measure
-      have hsle : riemannianVolume I M univ ≤ riemannianVolume I M {x ∈ U | s ≤ u x} := by
+      have hsle : volumeMeasure I M univ ≤ volumeMeasure I M {x ∈ U | s ≤ u x} := by
         by_contra hcon
         push Not at hcon
         refine hV ⟨htpos.trans_le hμle, ?_⟩
@@ -102,7 +102,7 @@ almost all `t < t₀ = sup u`. -/
 theorem theorem1_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : ContMDiff I 𝓘(ℝ) 2 u)
     (hmorse : ∀ x, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x)
-    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplaceBeltrami I u x) :
+    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplacian I u x) :
     (∀ a b : ℝ, AbsolutelyContinuousOnInterval (superlevelVolume I u univ) a b) ∧
       ∀ᵐ t : ℝ, (∃ x, t < u x) → ∃ d, HasDerivAt (superlevelVolume I u univ) d t ∧
         d ≤ -(h (superlevelVolume I u univ t) / (c * superlevelVolume I u univ t)) := by
@@ -118,7 +118,7 @@ theorem theorem1_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
 `g(t₁) ≤ μ(t₁)`. If `M` is compact, its dimension must be at least `2`. -/
 theorem theorem1_2 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hdim : CompactSpace M → 2 ≤ finrank ℝ E) (hu : ContMDiff I 𝓘(ℝ) 2 u)
-    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplaceBeltrami I u x)
+    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplacian I u x)
     {t₁ t₂ : ℝ} (h12 : t₁ < t₂) (h2 : ∃ x, t₂ < u x) :
     ∃ g : ℝ → ℝ, g t₂ = superlevelVolume I u univ t₂ ∧ IsODESolution h c g (Icc t₁ t₂) ∧
       ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume I u univ t := by
@@ -137,17 +137,17 @@ theorem theorem1_3 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U ⊥ c) {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
     (hFm : StrictMono F) (hF0 : Tendsto F atBot (𝓝 0)) (hG : ConvexOn ℝ (Icc 0 (F t₀)) G)
     (hGc : ContinuousOn G (Icc 0 (F t₀))) (hG0 : G 0 = 0)
-    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂riemannianVolume I M = 1)
+    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂volumeMeasure I M = 1)
     (hμ : IsODESolution h c μ₀ (Iio t₀))
-    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (riemannianVolume I M univ))
+    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (volumeMeasure I M univ))
     (hμ0 : Tendsto μ₀ (𝓝[<] t₀) (𝓝 0)) (hμ1 : ∫ t in Iio t₀, deriv F t * μ₀ t = 1) :
     (∀ x ∈ U, u x ≤ t₀) ∧
-      extIntegral ((riemannianVolume I M).restrict U) (fun x ↦ G (F (u x))) ≤
+      extIntegral ((volumeMeasure I M).restrict U) (fun x ↦ G (F (u x))) ≤
         extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * μ₀ t) ∧
       (¬ IsLinearOn G (F t₀) →
-        extIntegral ((riemannianVolume I M).restrict U) (fun x ↦ G (F (u x))) =
+        extIntegral ((volumeMeasure I M).restrict U) (fun x ↦ G (F (u x))) =
           extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * μ₀ t) →
-        extIntegral ((riemannianVolume I M).restrict U) (fun x ↦ G (F (u x))) = ⊥ ∨
+        extIntegral ((volumeMeasure I M).restrict U) (fun x ↦ G (F (u x))) = ⊥ ∨
           ∀ t < t₀, superlevelVolume I u U t = μ₀ t) := by
   have hF' : IsNormalizedProfile F μ₀ t₀ :=
     ⟨hF, hFm, hF0, fun t ht ↦ (hμ t ht).continuousWithinAt, fun t ht ↦ (hμV t ht).1, hμ0, hμ1⟩
@@ -157,7 +157,7 @@ theorem theorem1_3 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     push Not at hlt
     have ho : IsOpen (U ∩ u ⁻¹' Ioi t₀) :=
       hu.contMDiffOn.continuousOn.isOpen_inter_preimage hu.isOpen isOpen_Ioi
-    refine (ho.measure_pos (riemannianVolume I M) ⟨x, hx, hlt⟩).ne' ?_
+    refine (ho.measure_pos (volumeMeasure I M) ⟨x, hx, hlt⟩).ne' ?_
     have h0 := hcr.measure_eq_zero hF' hnorm
     rw [Measure.restrict_apply' hu.isOpen.measurableSet] at h0
     refine measure_mono_null (fun y hy ↦ ?_) h0
@@ -173,42 +173,42 @@ equality if and only if `μ = μ₀` and `Ω` is a superlevel set of `u`, up to 
 `|Ω| = |M|` the same holds with `Ω = M` if `G` is not linear; if `G` is linear, there is equality
 for every `u`. -/
 theorem theorem5_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
-    (hu : IsSuperlevelAdmissible I u U ⊥ c) (hU : riemannianVolume I M Uᶜ = 0)
+    (hu : IsSuperlevelAdmissible I u U ⊥ c) (hU : volumeMeasure I M Uᶜ = 0)
     {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
     (hFm : StrictMono F) (hF0 : Tendsto F atBot (𝓝 0)) (hG : ConvexOn ℝ (Icc 0 (F t₀)) G)
     (hGc : ContinuousOn G (Icc 0 (F t₀))) (hG0 : G 0 = 0) (hGpos : ∀ x ∈ Ioc 0 (F t₀), 0 < G x)
-    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂riemannianVolume I M = 1)
+    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂volumeMeasure I M = 1)
     (hμ : IsODESolution h c μ₀ (Iio t₀))
-    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (riemannianVolume I M univ))
+    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (volumeMeasure I M univ))
     (hμ0 : Tendsto μ₀ (𝓝[<] t₀) (𝓝 0)) (hμ1 : ∫ t in Iio t₀, deriv F t * μ₀ t = 1)
     {Ω : Set M} (hΩ : MeasurableSet Ω) :
-    ∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M ≤
-        profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ∧
-      (riemannianVolume I M Ω ≠ 0 → riemannianVolume I M Ω < riemannianVolume I M univ →
-        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M =
-            profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ↔
-          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[riemannianVolume I M]
-            {x | Function.invFunOn μ₀ (Iio t₀) (riemannianVolume I M Ω).toReal ≤ u x})) ∧
-      (¬ IsLinearOn G (F t₀) → riemannianVolume I M Ω = riemannianVolume I M univ →
-        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M =
-            profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ↔
-          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[riemannianVolume I M] univ)) ∧
-      (IsLinearOn G (F t₀) → riemannianVolume I M Ω = riemannianVolume I M univ →
-        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M =
-            profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ↔
-          Ω =ᵐ[riemannianVolume I M] univ)) := by
+    ∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M ≤
+        profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ∧
+      (volumeMeasure I M Ω ≠ 0 → volumeMeasure I M Ω < volumeMeasure I M univ →
+        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M =
+            profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ↔
+          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[volumeMeasure I M]
+            {x | Function.invFunOn μ₀ (Iio t₀) (volumeMeasure I M Ω).toReal ≤ u x})) ∧
+      (¬ IsLinearOn G (F t₀) → volumeMeasure I M Ω = volumeMeasure I M univ →
+        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M =
+            profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ↔
+          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[volumeMeasure I M] univ)) ∧
+      (IsLinearOn G (F t₀) → volumeMeasure I M Ω = volumeMeasure I M univ →
+        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M =
+            profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ↔
+          Ω =ᵐ[volumeMeasure I M] univ)) := by
   have hF' : IsNormalizedProfile F μ₀ t₀ :=
     ⟨hF, hFm, hF0, fun t ht ↦ (hμ t ht).continuousWithinAt, fun t ht ↦ (hμV t ht).1, hμ0, hμ1⟩
-  have hae : ∀ᵐ x ∂riemannianVolume I M, x ∈ U := mem_ae_iff.2 hU
-  have hm : (riemannianVolume I M).restrict U = riemannianVolume I M :=
+  have hae : ∀ᵐ x ∂volumeMeasure I M, x ∈ U := mem_ae_iff.2 hU
+  have hm : (volumeMeasure I M).restrict U = volumeMeasure I M :=
     Measure.restrict_eq_self_of_ae_mem hae
   have hcr := hm ▸ hu.singleCrossing hiso hc hμ hμV
   rw [hm] at hnorm
   have hh := hiso.contDiffOn.continuousOn
   have hanti := hμ.strictAntiOn hc hh hiso.pos ordConnected_Iio hμV
-  have hbij : BijOn μ₀ (Iio t₀) (massInterval (riemannianVolume I M univ)) :=
+  have hbij : BijOn μ₀ (Iio t₀) (massInterval (volumeMeasure I M univ)) :=
     ⟨hμV, hanti.injOn, hμ.surjOn hc hh hiso.pos hμV hμ0⟩
-  have hreal : ∀ t : ℝ, (riemannianVolume I M).real {x | t ≤ u x} = superlevelVolume I u U t := by
+  have hreal : ∀ t : ℝ, (volumeMeasure I M).real {x | t ≤ u x} = superlevelVolume I u U t := by
     intro t
     rw [measureReal_def, superlevelVolume]
     congr 1

@@ -557,7 +557,7 @@ private lemma isSuperlevelAdmissible_discLog (hp : 0 < p)
     refine Topology.IsEmbedding.subtypeVal.isInducing.isCompact_preimage' hKc fun z hz ↦ ?_
     exact ⟨Complex.UnitDisc.mk z (mem_ball_zero_iff.1 hz.1), rfl⟩
   · have h := laplacian_halfPlaneLog (α := α) (p := p) hf τ.im_pos (hF τ hτ)
-    rw [hu, laplaceBeltrami_comp_coe h.1, h.2]
+    rw [hu, laplacian_eq_laplaceBeltrami, laplaceBeltrami_comp_coe h.1, h.2]
     have h0 : τ.im ^ 2 ≠ 0 := pow_ne_zero _ τ.im_pos.ne'
     rw [UpperHalfPlane.coe_im, mul_left_comm, mul_inv_cancel₀ h0, mul_one]
 
@@ -595,19 +595,20 @@ theorem singleCrossing_discLog (hα : 0 < α) (hp : 0 < p)
     have := Real.pi_ne_zero
     field_simp
     ring
-  have hcr := hadm.singleCrossing isoperimetricInequality_upperHalfPlane (by positivity) hode
-    fun t ht ↦ by
+  have hcr := hadm.singleCrossing isoperimetricInequality_upperHalfPlane_poincare
+    (by positivity) hode fun t ht ↦ by
       have h1 : 1 < Real.exp (-p * t / α) := Real.one_lt_exp_iff.2
         (div_pos (mul_pos_of_neg_of_neg (neg_lt_zero.2 hp) ht) hα)
       refine ⟨mul_pos hpi (sub_pos.2 h1), ?_⟩
-      rw [← preimage_univ (f := w), hpre, discMeasure_univ,
+      rw [volumeMeasure_eq_riemannianVolume, ← preimage_univ (f := w), hpre, discMeasure_univ,
         ENNReal.mul_top (ENNReal.ofReal_pos.2 hpi).ne']
       exact ENNReal.ofReal_lt_top
   have hfull : ∀ᵐ τ ∂riemannianVolume 𝓘(ℝ, ℂ) ℍ, f (w τ) ≠ 0 := by
     refine ae_of_ae_map hwemb.measurable.aemeasurable (p := fun z ↦ f z ≠ 0) ?_
     rw [hmap]
     exact Measure.ae_smul_measure (ae_ne_zero_discMeasure hf hf0) _
-  rw [Measure.restrict_eq_self_of_ae_mem (s := {τ | f (w τ) ≠ 0}) hfull] at hcr
+  rw [volumeMeasure_eq_riemannianVolume,
+    Measure.restrict_eq_self_of_ae_mem (s := {τ | f (w τ) ≠ 0}) hfull] at hcr
   refine hcr.transfer (k := 4 * Real.pi) hpi ?_ fun t ↦ ?_
   · have hcont : ContinuousOn f (ball 0 1) := hf.continuousOn
     have hfm : AEMeasurable f discMeasure :=

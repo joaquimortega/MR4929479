@@ -9,7 +9,7 @@ public import Monotonicity.Defs
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Chart.Hausdorff
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfVariables
-import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
 import TauCeti.Geometry.Manifold.Riemannian.MetricBridge
 
 /-!

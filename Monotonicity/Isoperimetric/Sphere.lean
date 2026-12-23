@@ -229,8 +229,8 @@ private theorem ball_add_subset_thickening (o : S2) {r ε : ℝ} (hr : 0 < r) (h
     rwa [angle, hay, norm_eq_of_mem_sphere y, hna, mul_one, div_one,
       Real.arccos_cos (sub_nonneg.2 htθ) ((sub_le_self _ ht0).trans hθpi)]
 
-/-- **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`. -/
-theorem isoperimetricInequality_sphere :
+/-- Lévy's isoperimetric inequality of the unit sphere, for the round metric of Tau Ceti. -/
+theorem isoperimetricInequality_sphere_roundMetric :
     IsoperimetricInequality (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
       fun x ↦ 4 * Real.pi * x - x ^ 2 := by
   have hpi := Real.pi_pos
@@ -279,5 +279,26 @@ theorem isoperimetricInequality_sphere :
     change _ ≤ riemannianVolume (𝓡 2) S2 (Metric.thickening ε A)
     rw [← measure_ball_eq o (add_pos h0 hε.1).le hrε]
     exact (measure_mono (ball_add_subset_thickening o h0 hε.1 hrε)).trans h
+
+open scoped EuclideanSpace in
+/-- **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`. The
+Riemannian structure `g` is the one induced by the inclusion `ι` of the sphere in the space:
+`⟪v, w⟫ = ⟪dι(v), dι(w)⟫`. -/
+theorem isoperimetricInequality_sphere
+    (g : RiemannianBundle fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
+      TangentSpace (𝓡 2) x)
+    (_ : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 2))
+      fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ TangentSpace (𝓡 2) x)
+    (hg : ∀ (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v w : TangentSpace (𝓡 2) x),
+      inner ℝ v w = inner ℝ
+        (mvfderiv (𝓡 2)
+          (Subtype.val : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) x v)
+        (mvfderiv (𝓡 2)
+          (Subtype.val : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) x w)) :
+    IsoperimetricInequality (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
+      fun x ↦ 4 * Real.pi * x - x ^ 2 := by
+  obtain rfl : g = instRiemannianBundleSphere :=
+    riemannianBundle_ext _ _ fun x v w ↦ (hg x v w).trans (sphereRoundMetric_inner x v w).symm
+  exact isoperimetricInequality_sphere_roundMetric
 
 end Monotonicity

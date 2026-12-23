@@ -10,754 +10,50 @@ sources of the project and of its libraries. The lines `run_cmd` separate the pa
 different files: they only set how Lean names the auxiliary proofs, and add nothing.
 -/
 
-namespace TauCeti
-end TauCeti
-namespace TauCeti.Manifold
-end TauCeti.Manifold
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-namespace TauCeti
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] (I : ModelWithCorners 𝕜 E H)
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- The extended chart at `x` as a partial homeomorphism between `M` and the model vector space.
-Its target need not be open: it may reach the boundary of the model range. -/
-def extChartAtPartialHomeomorph (x : M) : PartialHomeomorph M E where
-  toPartialEquiv := extChartAt I x
-  continuousOn_toFun := continuousOn_extChartAt x
-  continuousOn_invFun := continuousOn_extChartAt_symm x
-
-/-- The forward map is the extended chart. -/
-@[simp]
-theorem extChartAtPartialHomeomorph_coe (x : M) :
-    ⇑(extChartAtPartialHomeomorph I x) = extChartAt I x :=
-  (rfl)
-
-/-- The source is the source of the extended chart. -/
-theorem extChartAtPartialHomeomorph_source (x : M) :
-    (extChartAtPartialHomeomorph I x).source = (extChartAt I x).source :=
-  (rfl)
-
-end TauCeti
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.ExtChartAt
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open scoped Manifold Topology
-
-universe u
-
-namespace TauCeti
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-
-end TauCeti
-
-namespace TopologicalSpace.Opens
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-end TopologicalSpace.Opens
-
-namespace TauCeti
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type u} [TopologicalSpace M] [ChartedSpace H M]
-
+namespace Bundle
+end Bundle
+namespace ContDiff
+end ContDiff
+namespace ENNReal
+end ENNReal
+namespace EuclideanSpace
+end EuclideanSpace
+namespace FiberBundle
+end FiberBundle
+namespace Filter
+end Filter
+namespace Function
+end Function
+namespace InnerProductGeometry
+end InnerProductGeometry
+namespace InnerProductSpace
+end InnerProductSpace
+namespace Laplacian
+end Laplacian
 namespace Manifold
-
-variable {M' : Type*} [TopologicalSpace M'] [ChartedSpace H M']
-
 end Manifold
-
-/-- An extended chart target is measurable in the model space. -/
-theorem measurableSet_extChartAt_target [MeasurableSpace E] [OpensMeasurableSpace E]
-    (x : M) : MeasurableSet (extChartAt I x).target := by
-  rw [extChartAt_target]
-  exact ((chartAt H x).open_target.preimage I.continuous_symm).measurableSet.inter
-    I.isClosed_range.measurableSet
-
-variable [MeasurableSpace M] [BorelSpace M]
-
-section BorelModel
-
-/-- The Borel measurable space on the model vector space, used in this file. -/
-local instance extChartAtMeasurableSpaceE : MeasurableSpace E := borel E
-
-/-- The model vector space's measurable space is its Borel measurable space. -/
-local instance extChartAtBorelSpaceE : BorelSpace E := ⟨rfl⟩
-
-/-- The extended chart at `x`, restricted to its source, is a measurable embedding for the Borel
-measurable spaces. -/
-theorem measurableEmbedding_extChartAt_restrict (x : M) :
-    MeasurableEmbedding ((extChartAt I x).source.domRestrict (extChartAt I x)) := by
-  have hrange :
-      MeasurableSet (Set.range ((extChartAt I x).source.domRestrict (extChartAt I x))) := by
-    rw [Set.range_domRestrict, PartialEquiv.image_source_eq_target]
-    exact measurableSet_extChartAt_target x
-  have he := (extChartAtPartialHomeomorph I x).isEmbedding_restrict
-  rw [PartialHomeomorph.toFun_eq_coe, extChartAtPartialHomeomorph_coe,
-    extChartAtPartialHomeomorph_source] at he
-  exact he.measurableEmbedding hrange
-
-/-- For Borel measurable spaces on the manifold and on the model space, a subset of an extended
-chart's source is measurable exactly when its image in the model space is measurable. -/
-theorem measurableSet_image_extChartAt_iff [MeasurableSpace E] [BorelSpace E] {s : Set M} (x : M)
-    (hsource : s ⊆ (extChartAt I x).source) :
-    MeasurableSet ((extChartAt I x) '' s) ↔ MeasurableSet s := by
-  obtain rfl : ‹MeasurableSpace E› = extChartAtMeasurableSpaceE := ‹BorelSpace E›.measurable_eq
-  have himage : (extChartAt I x) '' s =
-      (extChartAt I x).source.domRestrict (extChartAt I x) '' (Subtype.val ⁻¹' s) := by
-    rw [Set.image_domRestrict, Set.inter_eq_left.mpr hsource]
-  rw [himage, (measurableEmbedding_extChartAt_restrict (I := I) x).measurableSet_image,
-    ← (MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source (I := I) x).measurableSet)
-      |>.measurableSet_image, Subtype.image_preimage_coe, Set.inter_eq_right.mpr hsource]
-
-/-- For the Borel measurable space on the manifold, the image of a measurable subset of an
-extended chart's source is measurable in the model space, for any measurable space structure on
-it in which open sets are measurable. -/
-theorem _root_.MeasurableSet.image_extChartAt [MeasurableSpace E] [OpensMeasurableSpace E]
-    {s : Set M} (hs : MeasurableSet s) (x : M)
-    (hsource : s ⊆ (extChartAt I x).source) : MeasurableSet ((extChartAt I x) '' s) :=
-  OpensMeasurableSpace.borel_le _ <| by
-    let : MeasurableSpace E := borel E
-    have : BorelSpace E := ⟨rfl⟩
-    exact (measurableSet_image_extChartAt_iff x hsource).mpr hs
-
-end BorelModel
-
-end TauCeti
-
-namespace TopologicalSpace.Opens
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-end TopologicalSpace.Opens
-
-namespace OpenPartialHomeomorph
-
-end OpenPartialHomeomorph
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.IsManifold.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open scoped ContDiff
-
-section Regularity
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-/-- A `C^2` manifold is a `C^1` manifold. -/
-instance IsManifold.one_of_two [IsManifold I 2 M] : IsManifold I 1 M :=
-  .of_le (n := 2) one_le_two
-
-end Regularity
-
+namespace MeasureTheory
+end MeasureTheory
+namespace Metric
+end Metric
+namespace Module
+end Module
+namespace RealInnerProductSpace
+end RealInnerProductSpace
+namespace Riemannian.Tensor
+end Riemannian.Tensor
+namespace Set
+end Set
 namespace TauCeti
-
 end TauCeti
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.VectorBundle.LocalFrame
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Module Set
-
-open scoped Manifold ContDiff Topology
-
-noncomputable section
-
 namespace TauCeti.Manifold
-
-variable
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, AddCommGroup (V x)] [∀ x, Module 𝕜 (V x)] [∀ x, TopologicalSpace (V x)]
-  [FiberBundle F V] [VectorBundle 𝕜 F V]
-  {x : M} {ι : Type*} (b : Basis ι 𝕜 F)
-  {e : Trivialization F (TotalSpace.proj : TotalSpace F V → M)} [MemTrivializationAtlas e]
-
-section
-
-variable [ContMDiffVectorBundle 1 F V I]
-
-end
-
-/-- The matrix of a coordinate change between two vector-bundle trivializations is the
-change-of-basis matrix between the corresponding local frames. -/
-theorem coordChangeL_toMatrix [Fintype ι] [DecidableEq ι]
-    {e' : Trivialization F (TotalSpace.proj : TotalSpace F V → M)} [MemTrivializationAtlas e']
-    (hx : x ∈ e.baseSet) (hx' : x ∈ e'.baseSet) :
-    LinearMap.toMatrix b b (e.coordChangeL 𝕜 e' x).toLinearMap =
-      (e'.basisAt b hx').toMatrix (e.basisAt b hx) := by
-  rw [LinearMap.toMatrix_eq_basisToMatrix, Bundle.Trivialization.basisAt,
-    Module.Basis.toMatrix_map]
-  congr 1
-  funext i
-  simp only [Function.comp_apply, LinearEquiv.symm_symm]
-  exact congr_fun (Bundle.Trivialization.coe_coordChangeL e e' ⟨hx, hx'⟩) (b i)
-
 end TauCeti.Manifold
-
-namespace Bundle.Trivialization
-
-end Bundle.Trivialization
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Filter Manifold Module Set TopologicalSpace
-
-open scoped Bundle Manifold Topology ContDiff
-
-noncomputable section
-
-namespace TangentBundle
-
-variable
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-end TangentBundle
-
-namespace TauCeti.Manifold
-
-variable
-  {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-
-section TangentChart
-
-section TangentReading
-
-variable [IsManifold I 1 M]
-
-/-- The matrix of a tangent coordinate change in a finite basis of the model space is the
-change-of-basis matrix between the corresponding chart-local frames. -/
-theorem tangentCoordChange_toMatrix {ι : Type*} [Fintype ι] [DecidableEq ι] (α β : M)
-    (b : Basis ι 𝕜 E) {x : M}
-    (hα : x ∈ (trivializationAt E (TangentSpace I) α).baseSet)
-    (hβ : x ∈ (trivializationAt E (TangentSpace I) β).baseSet) :
-    LinearMap.toMatrix b b (tangentCoordChange I α β x).toLinearMap =
-      ((trivializationAt E (TangentSpace I) β).basisAt b hβ).toMatrix
-        ((trivializationAt E (TangentSpace I) α).basisAt b hα) := by
-  rw [← coordChangeL_toMatrix b hα hβ]
-  congr 1
-  ext v
-  exact (VectorBundleCore.trivializationAt_coordChange_eq
-    (Z := tangentBundleCore I M) ⟨hα, hβ⟩ v).symm
-
-end TangentReading
-
-end TangentChart
-
-end TauCeti.Manifold
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.ChartGram
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-noncomputable section
-
-public section
-
-open Bundle FiberBundle Manifold Set
-
-open scoped ContDiff Manifold Matrix RealInnerProductSpace Topology
-
-namespace Riemannian
-
-namespace Tensor
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-
-/-- The chart-local frame obtained from the tangent-bundle trivialization centred at `α` and
-the chosen `Module.finBasis` basis of the model space. Outside the trivialization base set it has
-Mathlib's standard junk value `0`. -/
-def chartLocalFrame (α : M) :
-    Fin (Module.finrank ℝ E) → (x : M) → TangentSpace I x :=
-  (trivializationAt E (TangentSpace I) α).localFrame (Module.finBasis ℝ E)
-
-/-- On the chart source, the local frame agrees with the basis supplied by the tangent
-trivialization. The source membership is the simplified form of the trivialization base set. -/
-@[simp]
-theorem chartLocalFrame_apply_of_mem_chart_source (α : M) {x : M}
-    (hx : x ∈ (chartAt H α).source)
-    (i : Fin (Module.finrank ℝ E)) :
-    chartLocalFrame (I := I) α i x =
-      (trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E)
-        (by simpa only [TangentBundle.trivializationAt_baseSet] using hx) i := by
-  simpa only [chartLocalFrame, TangentBundle.trivializationAt_baseSet] using
-    (trivializationAt E (TangentSpace I) α).localFrame_apply_of_mem_baseSet
-      (Module.finBasis ℝ E) (i := i) (by
-        simpa only [TangentBundle.trivializationAt_baseSet] using hx)
-
-/-- Each member of `chartLocalFrame` is `C^n` on the tangent-trivialization base set. -/
-theorem contMDiffOn_chartLocalFrame {n : ℕ∞ω} [IsManifold I (n + 1) M]
-    (α : M) (i : Fin (Module.finrank ℝ E)) :
-    ContMDiffOn I (I.prod 𝓘(ℝ, E)) n
-      (fun x ↦ TotalSpace.mk' E x (chartLocalFrame (I := I) α i x))
-      (trivializationAt E (TangentSpace I) α).baseSet := by
-  let _ : ContMDiffVectorBundle n E (TangentSpace I : M → Type _) I :=
-    TangentBundle.contMDiffVectorBundle
-  exact (trivializationAt E (TangentSpace I) α).contMDiffOn_localFrame_baseSet
-    (n := n) (Module.finBasis ℝ E) i
-
-variable [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-/-- The Gram matrix of `chartLocalFrame α` for the fiber inner product supplied by the
-`RiemannianBundle` instance at `x`. Its entries are the coordinate metric coefficients used in
-do Carmo, *Riemannian Geometry*, Chapter 2. -/
-def chartGramMatrix (α : M) (x : M) :
-    Matrix (Fin (Module.finrank ℝ E)) (Fin (Module.finrank ℝ E)) ℝ :=
-  Matrix.gram ℝ fun i ↦ chartLocalFrame (I := I) α i x
-
-/-- An entry of the chart Gram matrix is the inner product of the corresponding frame vectors. -/
-@[simp]
-theorem chartGramMatrix_apply (α : M) (x : M) (i j : Fin (Module.finrank ℝ E)) :
-    chartGramMatrix (I := I) α x i j =
-      inner ℝ (chartLocalFrame (I := I) α i x) (chartLocalFrame (I := I) α j x) := (rfl)
-
-/-- The Gram matrix of the chart-local frame is positive-definite on the tangent-trivialization
-base set. -/
-theorem posDef_chartGramMatrix (α : M) {x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet) :
-    (chartGramMatrix (I := I) α x).PosDef :=
-  Matrix.posDef_gram_of_linearIndependent <|
-    ((trivializationAt E (TangentSpace I) α).isLocalFrameOn_localFrame_baseSet
-      I 0 (Module.finBasis ℝ E)).linearIndependent hx
-
-/-- The determinant of the chart Gram matrix is strictly positive on the tangent-trivialization
-base set. -/
-theorem chartGramMatrix_det_pos (α : M) {x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet) :
-    0 < (chartGramMatrix (I := I) α x).det :=
-  (posDef_chartGramMatrix (I := I) α hx).det_pos
-
-/-- Smoothness of a matrix determinant follows from smoothness of all matrix entries. -/
-private lemma contMDiffOn_matrix_det_of_entries
-    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-    {X : Type*} [TopologicalSpace X] [ChartedSpace HB X]
-    {n : ℕ∞ω}
-    {ι : Type*} [Fintype ι] [DecidableEq ι]
-    {A : X → Matrix ι ι ℝ} {s : Set X}
-    (hA : ∀ i j, ContMDiffOn IB 𝓘(ℝ) n (fun x ↦ A x i j) s) :
-    ContMDiffOn IB 𝓘(ℝ) n (fun x ↦ (A x).det) s := by
-  classical
-  have hexp :
-      (fun x : X ↦ (A x).det) =
-        fun x : X ↦ ∑ σ : Equiv.Perm ι,
-          (Equiv.Perm.sign σ : ℝ) * ∏ i, A x (σ i) i := by
-    funext x
-    rw [Matrix.det_apply]
-    simp [Units.smul_def]
-  rw [hexp]
-  refine contMDiffOn_finsetSum fun σ _ ↦ ?_
-  refine ContMDiffOn.mul (contMDiffOn_const (c := ((Equiv.Perm.sign σ : ℤ) : ℝ))) ?_
-  refine contMDiffOn_finsetProd fun i _ ↦ ?_
-  exact hA (σ i) i
-
-section Smooth
-
-variable {n : ℕ∞ω} [IsManifold I (n + 1) M]
-  [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)]
-
-/-- Every entry of the chart Gram matrix is `C^n` on the tangent-trivialization base set. -/
-theorem contMDiffOn_chartGramMatrix_entry
-    (α : M) (i j : Fin (Module.finrank ℝ E)) :
-    ContMDiffOn I 𝓘(ℝ) n (fun x ↦ chartGramMatrix (I := I) α x i j)
-      (trivializationAt E (TangentSpace I) α).baseSet := by
-  exact ContMDiffOn.inner_bundle (IB := I) (n := n) (F := E)
-    (E := fun x : M ↦ TangentSpace I x)
-    (contMDiffOn_chartLocalFrame (I := I) (n := n) α i)
-    (contMDiffOn_chartLocalFrame (I := I) (n := n) α j)
-
-/-- The determinant of the coordinate metric is `C^n` on the tangent-trivialization base set. -/
-theorem contMDiffOn_chartGramMatrix_det (α : M) :
-    ContMDiffOn I 𝓘(ℝ) n (fun x ↦ (chartGramMatrix (I := I) α x).det)
-      (trivializationAt E (TangentSpace I) α).baseSet :=
-  contMDiffOn_matrix_det_of_entries (contMDiffOn_chartGramMatrix_entry α)
-
-end Smooth
-
-end Tensor
-
-end Riemannian
-
-namespace Riemannian
-
-namespace Tensor
-
-end Tensor
-
-end Riemannian
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Riesz
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-noncomputable section
-
-public section
-
-open Bundle FiberBundle Manifold Set
-
-open scoped ContDiff Manifold Matrix Topology
-
-namespace Riemannian
-
-namespace Tensor
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-/-- The fibrewise Fréchet–Riesz equivalence of a tangent fibre: it sends a continuous linear
-functional to the vector representing it for the inner product supplied by the canonical
-Riemannian bundle instance. This packages `InnerProductSpace.toDual` together with the
-finite-dimensionality and completeness of the fibre, neither of which is available to instance
-search on `TangentSpace I x`. -/
-def rieszDual (x : M) : (TangentSpace I x →L[ℝ] ℝ) ≃ₗᵢ[ℝ] TangentSpace I x := by
-  let _ : FiniteDimensional ℝ (TangentSpace I x) :=
-    VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
-  let _ := FiniteDimensional.completeSpace ℝ (TangentSpace I x)
-  exact (InnerProductSpace.toDual ℝ (TangentSpace I x)).symm
-
-end Tensor
-
-end Riemannian
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Manifold
-
-open scoped Bundle ContDiff Manifold
-
-noncomputable section
-
-namespace Bundle.ContMDiffRiemannianMetric
-
-variable
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ b, TopologicalSpace (V b)] [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
-  [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousConstSMul ℝ (V b)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
-end Bundle.ContMDiffRiemannianMetric
-
-namespace Bundle.ContMDiffRiemannianMetric
-
-variable
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
-end Bundle.ContMDiffRiemannianMetric
-
-namespace Bundle.IsContinuousRiemannianBundle
-
-variable
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
-/-- A continuous Riemannian bundle is a `C^0` Riemannian bundle. This is deliberately a theorem,
-not an instance, because Mathlib avoids the corresponding inference path. -/
-theorem toIsContMDiffZero [IsContinuousRiemannianBundle F V] :
-    IsContMDiffRiemannianBundle IB 0 F V := by
-  obtain ⟨g, hg, hinner⟩ := IsContinuousRiemannianBundle.exists_continuous (F := F) (E := V)
-  exact ⟨g, contMDiff_zero_iff.mpr hg, hinner⟩
-
-end Bundle.IsContinuousRiemannianBundle
-
-namespace IsContMDiffRiemannianBundle
-
-variable
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
-/-- A `C^n` Riemannian bundle is a continuous Riemannian bundle. Like
-`Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero`, this is a theorem rather than an instance:
-the model `IB` and the smoothness `n` do not appear in its conclusion. -/
-theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
-    IsContinuousRiemannianBundle F V := by
-  obtain ⟨g, hg, hinner⟩ :=
-    IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
-  exact ⟨⟨g, hg.continuous, hinner⟩⟩
-
-section Tangent
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
-  [VectorBundle ℝ E (TangentSpace I : M → Type _)]
-
-/-- Local instance passing from a smooth tangent metric to a continuous one. -/
-local instance toIsContinuousRiemannianBundleTangentOfInfty
-    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
-end Tangent
-
-/-- The standard Riemannian metric of a real inner product space, given by its inner product on
-every tangent space (`riemannianMetricVectorSpace`), is analytic, in particular smooth. -/
-instance vectorSpace {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] :
-    IsContMDiffRiemannianBundle 𝓘(ℝ, E) ω E (fun x : E ↦ TangentSpace 𝓘(ℝ, E) x) :=
-  Bundle.instIsContMDiffRiemannianBundle (riemannianMetricVectorSpace E)
-
-end IsContMDiffRiemannianBundle
-
-namespace Bundle.ContMDiffRiemannianMetric
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [MetricSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
-
-end Bundle.ContMDiffRiemannianMetric
-
-namespace TauCeti
-
-open scoped InnerProductSpace
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
-
-end TauCeti
-
-namespace TauCeti
-
-variable
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-end TauCeti
-
-namespace TauCeti.Manifold
-
-end TauCeti.Manifold
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.Gradient.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Filter Set Topology
-
-open scoped ContDiff Manifold
-
-namespace TauCeti.Manifold
-
-open Riemannian.Tensor
-
-variable
-  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-variable (I) in
-/-- The **gradient** of a function `f : M → ℝ` at `x` for the Riemannian metric: the tangent
-vector dual to the differential `df_x`, so that `⟪grad f x, v⟫ = df_x v`. -/
-noncomputable def mgradient (f : M → ℝ) (x : M) : TangentSpace I x :=
-  rieszDual x (mvfderiv I f x)
-
-end TauCeti.Manifold
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Analysis.Calculus.Bilinear
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-namespace TauCeti
-
-variable {𝕜 E F G : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [NormedAddCommGroup F] [NormedSpace 𝕜 F] [NormedAddCommGroup G] [NormedSpace 𝕜 G]
-  {n : WithTop ℕ∞}
-
-/-- The pullback `(v, w) ↦ B (L v) (L w)` of a continuous bilinear map `B` along a continuous linear
-map `L` is `C^n` as a function of the pair `(B, L)`. -/
-theorem _root_.ContinuousLinearMap.contDiff_precomp_comp :
-    ContDiff 𝕜 n fun p : (F →L[𝕜] F →L[𝕜] G) × (E →L[𝕜] F) ↦
-      (ContinuousLinearMap.precomp G p.2).comp (p.1.comp p.2) := by
-  have h : (fun p : (F →L[𝕜] F →L[𝕜] G) × (E →L[𝕜] F) ↦
-      (ContinuousLinearMap.precomp G p.2).comp (p.1.comp p.2)) = fun p ↦
-      ((ContinuousLinearMap.compL 𝕜 E F G).flip p.2).comp (p.1.comp p.2) := by
-    ext p v w
-    rfl
-  rw [h]
-  exact ((ContinuousLinearMap.compL 𝕜 E F G).flip.contDiff.comp contDiff_snd).clm_comp
-    (contDiff_fst.clm_comp contDiff_snd)
-
-noncomputable section PullbackBilin
-
-end PullbackBilin
-
-end TauCeti
-
-namespace ContinuousLinearMap
-
-end ContinuousLinearMap
-
-end
-
-end
+namespace TauCeti.ManifoldWeakWhitney
+end TauCeti.ManifoldWeakWhitney
+namespace Topology
+end Topology
+namespace UpperHalfPlane
+end UpperHalfPlane
 
 run_cmd do
   let source := `TauCeti.Analysis.Calculus.Morse.Basic
@@ -800,612 +96,6 @@ end ContDiffAt
 namespace TauCeti
 
 end TauCeti
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.Laplacian
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-noncomputable section
-
-public section
-
-open Bundle
-
-open scoped Manifold ContDiff
-
-namespace TauCeti.Manifold
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H]
-
-/-- The Riemannian divergence of a vector field, defined as the trace of its
-Levi–Civita covariant derivative. -/
-noncomputable def divergence (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
-    [ChartedSpace H M] [IsManifold I 2 M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    (X : (x : M) → TangentSpace I x) (x : M) : ℝ :=
-  LinearMap.trace ℝ (TangentSpace I x)
-    (CovariantDerivative.leviCivitaConnection I M X x).toLinearMap
-
-/-- The Laplace–Beltrami operator, with the sign convention `Δ = div ∘ grad`. -/
-noncomputable def laplaceBeltrami (I : ModelWithCorners ℝ E H) {M : Type*} [TopologicalSpace M]
-    [ChartedSpace H M] [IsManifold I 2 M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
-    (f : M → ℝ) (x : M) : ℝ :=
-  divergence I (mgradient I f) x
-
-end TauCeti.Manifold
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Analysis.InnerProductSpace.Gram.VolumeDensity
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open scoped ContDiff
-
-noncomputable section
-
-variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-namespace Module.Basis
-
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-- The volume density `√ det (g (b i) (b j))` of a bilinear form `g` in the basis `b`. -/
-def metricVolumeDensity (b : Module.Basis ι ℝ F) (g : F →L[ℝ] F →L[ℝ] ℝ) : ℝ :=
-  √(Matrix.det fun i j ↦ g (b i) (b j))
-
-/-- The defining formula of the volume density. -/
-theorem metricVolumeDensity_def (b : Module.Basis ι ℝ F) (g : F →L[ℝ] F →L[ℝ] ℝ) :
-    metricVolumeDensity b g = √(Matrix.det fun i j ↦ g (b i) (b j)) :=
-  (rfl)
-
-/-- Under a change of basis, the volume density scales by the absolute determinant. -/
-theorem metricVolumeDensity_change_basis (b c : Module.Basis ι ℝ F)
-    (g : F →L[ℝ] F →L[ℝ] ℝ) :
-    c.metricVolumeDensity g = |(b.toMatrix c).det| * b.metricVolumeDensity g := by
-  have hmatrix (d : Module.Basis ι ℝ F) : g.toBilinForm.toMatrix d =
-      (fun i j ↦ g (d i) (d j) : Matrix ι ι ℝ) := by
-    ext i j
-    simp [LinearMap.BilinForm.toMatrix_apply]
-  have h := congrArg Matrix.det (g.toBilinForm.toMatrix_mul_basis_toMatrix b c)
-  rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hmatrix b, hmatrix c] at h
-  have hdet : Matrix.det (fun i j ↦ g (c i) (c j)) =
-      (b.toMatrix c).det ^ 2 * Matrix.det (fun i j ↦ g (b i) (b j)) := by
-    rw [← h]
-    ring
-  rw [metricVolumeDensity_def, hdet, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq_eq_abs,
-    metricVolumeDensity_def]
-
-/-- The volume density of the inner product in a basis `b` is the square root of the Gram
-determinant of `b`. -/
-theorem metricVolumeDensity_innerSL_eq_sqrt_det_gram {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] (b : Module.Basis ι ℝ F) :
-    b.metricVolumeDensity (innerSL ℝ) = √(Matrix.gram ℝ b).det := by
-  have h : (fun i j ↦ innerSL ℝ (b i) (b j) : Matrix ι ι ℝ) = Matrix.gram ℝ b := by
-    ext i j
-    simp [Matrix.gram_apply, innerSL_apply_apply]
-  rw [metricVolumeDensity_def, h]
-
-end Module.Basis
-
-namespace OrthonormalBasis
-
-end OrthonormalBasis
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle FiberBundle Riemannian.Tensor
-
-open scoped ContDiff Manifold
-
-noncomputable section
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-/-- The Riemannian volume density in the frame of the chart centred at `α`, relative to
-the model-space basis `Module.finBasis ℝ E`. -/
-def chartVolumeDensity (α x : M) : ℝ :=
-  Real.sqrt (chartGramMatrix (I := I) α x).det
-
-/-- The coordinate formula for Riemannian volume density. -/
-theorem chartVolumeDensity_def (α x : M) :
-    chartVolumeDensity (I := I) α x = Real.sqrt (chartGramMatrix (I := I) α x).det :=
-  (rfl)
-
-private theorem chartVolumeDensity_eq_metricVolumeDensity (α : M) {x : M}
-    (hx : x ∈ (trivializationAt E (TangentSpace I) α).baseSet) :
-    chartVolumeDensity (I := I) α x =
-      ((trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hx).metricVolumeDensity
-        (innerSL ℝ) := by
-  rw [chartVolumeDensity_def, Module.Basis.metricVolumeDensity_innerSL_eq_sqrt_det_gram]
-  congr 2
-  ext i j
-  simp only [chartGramMatrix_apply, chartLocalFrame_apply_of_mem_chart_source α
-    (by simpa only [TangentBundle.trivializationAt_baseSet] using hx), Matrix.gram_apply]
-
-/-- A `C^n` metric has a `C^n` volume density in every chart of a `C^(n+1)` manifold. -/
-theorem contMDiffOn_chartVolumeDensity {n : ℕ∞ω} [IsManifold I (n + 1) M]
-    [IsContMDiffRiemannianBundle I n E (fun x : M ↦ TangentSpace I x)] (α : M) :
-    ContMDiffOn I 𝓘(ℝ) n (chartVolumeDensity (I := I) α)
-      (trivializationAt E (TangentSpace I) α).baseSet := by
-  intro x hx
-  exact (Real.contDiffAt_sqrt (chartGramMatrix_det_pos α hx).ne').comp_contMDiffWithinAt
-    (f := fun y : M ↦ (chartGramMatrix (I := I) α y).det)
-    (contMDiffOn_chartGramMatrix_det α x hx)
-
-/-- Changing from the frame at `β` to the frame at `α` multiplies the volume density by
-the absolute determinant of the frame-coordinate matrix. The absolute value makes
-the rule valid for orientation-reversing transitions as well. -/
-theorem chartVolumeDensity_changeFrame (α β : M) {x : M}
-    (hα : x ∈ (trivializationAt E (TangentSpace I) α).baseSet)
-    (hβ : x ∈ (trivializationAt E (TangentSpace I) β).baseSet) :
-    chartVolumeDensity (I := I) α x =
-      |(((trivializationAt E (TangentSpace I) β).basisAt (Module.finBasis ℝ E) hβ).toMatrix
-        ((trivializationAt E (TangentSpace I) α).basisAt (Module.finBasis ℝ E) hα)).det| *
-        chartVolumeDensity (I := I) β x := by
-  rw [chartVolumeDensity_eq_metricVolumeDensity α hα,
-    chartVolumeDensity_eq_metricVolumeDensity β hβ]
-  exact Module.Basis.metricVolumeDensity_change_basis _ _ (innerSL ℝ)
-
-end TauCeti
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.ChangeOfCoordinates
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle FiberBundle Riemannian.Tensor
-
-open scoped Manifold
-
-noncomputable section
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-/-- On the overlap of two charts, the Riemannian volume density in the source chart is the
-density in the target chart multiplied by the absolute determinant of the tangent coordinate
-change. -/
-theorem chartVolumeDensity_changeChart (α β : M) {x : M}
-    (hα : x ∈ (trivializationAt E (TangentSpace I) α).baseSet)
-    (hβ : x ∈ (trivializationAt E (TangentSpace I) β).baseSet) :
-    chartVolumeDensity (I := I) α x =
-      |(tangentCoordChange I α β x).det| *
-        chartVolumeDensity (I := I) β x := by
-  rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix (Module.finBasis ℝ E),
-    Manifold.tangentCoordChange_toMatrix α β (Module.finBasis ℝ E) hα hβ]
-  exact chartVolumeDensity_changeFrame α β hα hβ
-
-/-- The coordinate-domain form of the density transition law. At a point in the source of the
-extended change from the `α` chart to the `β` chart, the source density pulled back by the
-inverse `α` chart is the target density multiplied by the absolute Jacobian determinant. -/
-theorem chartVolumeDensity_symm_apply_changeChart_fderivWithin (α β : M) {y : E}
-    (hy : y ∈ ((extChartAt I α).symm ≫ extChartAt I β).source) :
-    chartVolumeDensity (I := I) α ((extChartAt I α).symm y) =
-      |(fderivWithin ℝ (extChartAt I β ∘ (extChartAt I α).symm) (Set.range I) y).det| *
-        chartVolumeDensity (I := I) β ((extChartAt I α).symm y) := by
-  rw [PartialEquiv.trans_source] at hy
-  have hyα : y ∈ (extChartAt I α).target := by simpa only [PartialEquiv.symm_source] using hy.1
-  have hxα : (extChartAt I α).symm y ∈ (extChartAt I α).source :=
-    (extChartAt I α).symm.map_source hyα
-  have hxβ : (extChartAt I α).symm y ∈ (extChartAt I β).source := hy.2
-  have hα : (extChartAt I α).symm y ∈
-      (trivializationAt E (TangentSpace I) α).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source] using hxα
-  have hβ : (extChartAt I α).symm y ∈
-      (trivializationAt E (TangentSpace I) β).baseSet := by
-    simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source] using hxβ
-  simpa only [tangentCoordChange_def, (extChartAt I α).right_inv hyα] using
-    chartVolumeDensity_changeChart α β hα hβ
-
-end TauCeti
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Measure
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle FiberBundle MeasureTheory Riemannian.Tensor Set
-
-open scoped ENNReal Manifold
-
-noncomputable section
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [MeasurableSpace M] [BorelSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-
-attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
-
-/-- The coordinate density in a chart, extended measurably by zero off the chart target. -/
-private structure ChartVolumeDensityData (I : ModelWithCorners ℝ E H) (M : Type*)
-    [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (alpha : M) where
-  toFun : E → ℝ≥0∞
-  measurable_toFun : Measurable toFun
-  eq_on_target : Set.EqOn toFun
-    (fun y ↦ ENNReal.ofReal (chartVolumeDensity (I := I) alpha ((extChartAt I alpha).symm y)))
-    (extChartAt I alpha).target
-
-omit [MeasurableSpace M] [BorelSpace M] in
-/-- The chart density of a continuous metric, read in coordinates, is continuous on the chart
-target. -/
-theorem continuousOn_chartVolumeDensity_extChartAt_symm
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (α : M) :
-    ContinuousOn (fun y ↦ chartVolumeDensity (I := I) α ((extChartAt I α).symm y))
-      (extChartAt I α).target := by
-  have : IsManifold I (0 + 1) M := by
-    simpa using (inferInstance : IsManifold I 1 M)
-  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
-    IsContinuousRiemannianBundle.toIsContMDiffZero
-  apply (contMDiffOn_chartVolumeDensity (I := I) (n := 0) α).continuousOn.comp
-    (continuousOn_extChartAt_symm α)
-  intro y hy
-  simpa only [TangentBundle.trivializationAt_baseSet, extChartAt_source,
-    PartialEquiv.symm_target] using (extChartAt I α).symm.map_source hy
-
-private def chartVolumeDensityData
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (alpha : M) :
-    ChartVolumeDensityData I M alpha := by
-  let target := (extChartAt I alpha).target
-  let density := fun y ↦
-    ENNReal.ofReal (chartVolumeDensity (I := I) alpha ((extChartAt I alpha).symm y))
-  have htarget : MeasurableSet target := by
-    simpa only [target, Set.range_domRestrict, PartialEquiv.image_source_eq_target] using
-      (measurableEmbedding_extChartAt_restrict (I := I) alpha).measurableSet_range
-  have hdensity : ContinuousOn density target :=
-    ENNReal.continuous_ofReal.comp_continuousOn
-      (continuousOn_chartVolumeDensity_extChartAt_symm alpha)
-  classical
-  refine
-    { toFun := target.piecewise density 0
-      measurable_toFun := hdensity.measurable_piecewise continuousOn_const htarget
-      eq_on_target := by
-        intro y hy
-        exact Set.piecewise_eq_of_mem _ _ _ hy }
-
-/-- The local Riemannian volume measure supplied by the preferred chart at `α`. It is supported
-on the source of that chart. -/
-def chartRiemannianVolume
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (α : M) : Measure M :=
-  (((Module.finBasis ℝ E).addHaar.withDensity (chartVolumeDensityData (I := I) α).toFun).comap
-        ((extChartAt I α).source.domRestrict (extChartAt I α))).map Subtype.val
-
-/-- **Integration in coordinates** against a chart volume measure: the integral of `φ` over a
-measurable set `s` is the coordinate integral, over the image of the part of `s` in the chart
-source, of `φ` read in the chart times the chart density. No measurability of `φ` is needed. -/
-theorem setLIntegral_chartRiemannianVolume
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    (α : M) {s : Set M} (hs : MeasurableSet s) (φ : M → ℝ≥0∞) :
-    ∫⁻ x in s, φ x ∂chartRiemannianVolume (I := I) α =
-      ∫⁻ y in (extChartAt I α) '' (s ∩ (extChartAt I α).source),
-        ENNReal.ofReal (chartVolumeDensity (I := I) α ((extChartAt I α).symm y)) *
-          φ ((extChartAt I α).symm y) ∂(Module.finBasis ℝ E).addHaar := by
-  set e := extChartAt I α
-  set d := chartVolumeDensityData (I := I) α
-  have hR : MeasurableEmbedding (e.source.domRestrict e) :=
-    measurableEmbedding_extChartAt_restrict α
-  have hval : MeasurableEmbedding (Subtype.val : e.source → M) :=
-    MeasurableEmbedding.subtypeVal (isOpen_extChartAt_source α).measurableSet
-  have himage : e.source.domRestrict e '' (Subtype.val ⁻¹' s) = e '' (s ∩ e.source) :=
-    Set.image_domRestrict _ _ _
-  have hA : MeasurableSet (e '' (s ∩ e.source)) := by
-    rw [← himage]
-    exact hR.measurableSet_image.mpr (hs.preimage measurable_subtypeVal)
-  have htarget : e '' (s ∩ e.source) ⊆ e.target :=
-    e.image_source_eq_target.subset.trans' (Set.image_mono inter_subset_right)
-  -- Read `φ` on the chart source through the coordinate map `e`.
-  have hφ (μ : Measure e.source) : ∫⁻ z, φ z ∂μ =
-      ∫⁻ z, (fun y ↦ φ (e.symm y)) (e.source.domRestrict e z) ∂μ :=
-    lintegral_congr fun z ↦ by simp only [Set.domRestrict_apply, e.left_inv z.property]
-  rw [chartRiemannianVolume, hval.restrict_map, hval.lintegral_map, hR.restrict_comap, himage, hφ]
-  refine (hR.lintegral_map (fun y ↦ φ (e.symm y))).symm.trans ?_
-  rw [hR.map_comap, Measure.restrict_restrict hR.measurableSet_range,
-    Set.inter_eq_right.2 (himage ▸ Set.image_subset_range _ _),
-    setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable _ d.measurable_toFun _ hA
-      ((ae_restrict_iff' hA).2 (Filter.Eventually.of_forall fun y hy ↦ ?_))]
-  · refine setLIntegral_congr_fun hA fun y hy ↦ ?_
-    rw [Pi.mul_apply, d.eq_on_target (htarget hy)]
-  · rw [d.eq_on_target (htarget hy)]
-    exact ENNReal.ofReal_lt_top
-
-/-- A chart volume measure evaluates a measurable set by integrating the chart density over its
-coordinate image inside the chart source. -/
-theorem chartRiemannianVolume_apply
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-    (α : M) {s : Set M} (hs : MeasurableSet s) :
-    chartRiemannianVolume (I := I) α s =
-      ∫⁻ y in (extChartAt I α) '' (s ∩ (extChartAt I α).source),
-        ENNReal.ofReal (chartVolumeDensity (I := I) α ((extChartAt I α).symm y))
-          ∂(Module.finBasis ℝ E).addHaar := by
-  simpa only [mul_one, setLIntegral_one] using
-    setLIntegral_chartRiemannianVolume (I := I) α hs (fun _ ↦ 1)
-
-/-- A chart volume measure is supported on the source of its chart. -/
-@[simp]
-theorem chartRiemannianVolume_restrict_source
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (α : M) :
-    (chartRiemannianVolume (I := I) α).restrict (chartAt H α).source =
-      chartRiemannianVolume (I := I) α := by
-  ext s hs
-  rw [Measure.restrict_apply hs, chartRiemannianVolume_apply α
-    (hs.inter (chartAt H α).open_source.measurableSet), chartRiemannianVolume_apply α hs]
-  congr 2
-  simp only [extChartAt_source, inter_assoc, inter_self]
-
-omit [MeasurableSpace M] [BorelSpace M] in
-/-- On the overlap of two chart sources, the `α` coordinate density is the `β` coordinate density
-times the absolute Jacobian determinant of the change of chart, read at the `α` coordinates. -/
-private theorem ofReal_chartVolumeDensity_eq_mul_abs_det (α β : M) {x : M}
-    (hxα : x ∈ (extChartAt I α).source) (hxβ : x ∈ (extChartAt I β).source) :
-    ENNReal.ofReal (chartVolumeDensity (I := I) α x) =
-      ENNReal.ofReal
-          |(fderivWithin ℝ ((extChartAt I β) ∘ (extChartAt I α).symm) (Set.range I)
-              ((extChartAt I α) x)).det| *
-        ENNReal.ofReal (chartVolumeDensity (I := I) β x) := by
-  have hy : extChartAt I α x ∈ ((extChartAt I α).symm ≫ extChartAt I β).source := by
-    rw [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
-      (extChartAt I α).left_inv hxα]
-    exact ⟨(extChartAt I α).map_source hxα, hxβ⟩
-  have h := chartVolumeDensity_symm_apply_changeChart_fderivWithin (I := I) α β hy
-  rw [(extChartAt I α).left_inv hxα] at h
-  rw [h, ENNReal.ofReal_mul (abs_nonneg _)]
-
-/-- Coordinate form of the cocycle condition: on a measurable subset `t` of the overlap of two
-chart sources, the `α` and `β` coordinate integrals of the chart densities over the images of `t`
-agree. -/
-private theorem setLIntegral_chartVolumeDensity_image_eq (α β : M) {t : Set M}
-    (ht : MeasurableSet t)
-    (htα : t ⊆ (extChartAt I α).source) (htβ : t ⊆ (extChartAt I β).source) :
-    ∫⁻ y in (extChartAt I α) '' t,
-        ENNReal.ofReal (chartVolumeDensity (I := I) α ((extChartAt I α).symm y))
-          ∂(Module.finBasis ℝ E).addHaar =
-      ∫⁻ y in (extChartAt I β) '' t,
-        ENNReal.ofReal (chartVolumeDensity (I := I) β ((extChartAt I β).symm y))
-          ∂(Module.finBasis ℝ E).addHaar := by
-  -- Work on the α-coordinate image of the measurable part of the overlap.
-  let A := (extChartAt I α) '' t
-  let e := (extChartAt I α).symm ≫ extChartAt I β
-  have hA : MeasurableSet A := ht.image_extChartAt α htα
-  have hA_target : A ⊆ (extChartAt I α).target :=
-    image_mono htα |>.trans (extChartAt I α).image_source_eq_target.subset
-  have hA_range : A ⊆ Set.range I := hA_target.trans (extChartAt_target_subset_range α)
-  have hA_source : A ⊆ e.source := by
-    rintro y ⟨x, hx, rfl⟩
-    rw [PartialEquiv.trans_source, PartialEquiv.symm_source, mem_inter_iff, mem_preimage,
-      (extChartAt I α).left_inv (htα hx)]
-    exact ⟨(extChartAt I α).map_source (htα hx), htβ hx⟩
-  have himage : e '' A = (extChartAt I β) '' t := by
-    simp only [A, image_image]
-    apply image_congr
-    intro x hx
-    simp only [e, PartialEquiv.trans_apply, (extChartAt I α).left_inv (htα hx)]
-  have hderiv : ∀ y ∈ A,
-      HasFDerivWithinAt e
-        (fderivWithin ℝ ((extChartAt I β) ∘ (extChartAt I α).symm) (Set.range I) y) A y := by
-    rintro y ⟨x, hx, rfl⟩
-    exact (hasFDerivWithinAt_tangentCoordChange (I := I)
-      (mem_inter (htα hx) (htβ hx))).mono hA_range
-  -- Change variables to β-coordinates, then use the density's Jacobian transformation law.
-  rw [← himage, lintegral_image_eq_lintegral_abs_det_fderiv_mul
-    (Module.finBasis ℝ E).addHaar hA hderiv (e.injOn.mono hA_source)]
-  apply setLIntegral_congr_fun hA
-  rintro y ⟨x, hx, rfl⟩
-  have he_apply : e ((extChartAt I α) x) = (extChartAt I β) x := by
-    simp only [e, PartialEquiv.trans_apply, (extChartAt I α).left_inv (htα hx)]
-  beta_reduce
-  rw [he_apply, (extChartAt I α).left_inv (htα hx), (extChartAt I β).left_inv (htβ hx)]
-  exact ofReal_chartVolumeDensity_eq_mul_abs_det α β (htα hx) (htβ hx)
-
-/-- The local Riemannian volume measures supplied by two preferred charts agree on their overlap.
-This is the cocycle condition needed to descend the local coordinate measures to the manifold. -/
-theorem chartRiemannianVolume_restrict_overlap
-    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)] (α β : M) :
-    (chartRiemannianVolume (I := I) α).restrict
-        ((extChartAt I α).source ∩ (extChartAt I β).source) =
-      (chartRiemannianVolume (I := I) β).restrict
-        ((extChartAt I α).source ∩ (extChartAt I β).source) := by
-  let U := (extChartAt I α).source ∩ (extChartAt I β).source
-  have hU : MeasurableSet U :=
-    (isOpen_extChartAt_source α).measurableSet.inter (isOpen_extChartAt_source β).measurableSet
-  ext s hs
-  rw [Measure.restrict_apply hs, Measure.restrict_apply hs,
-    chartRiemannianVolume_apply α (hs.inter hU),
-    chartRiemannianVolume_apply β (hs.inter hU)]
-  have hsα : (s ∩ U) ∩ (extChartAt I α).source = s ∩ U :=
-    inter_eq_left.mpr (inter_subset_right.trans inter_subset_left)
-  have hsβ : (s ∩ U) ∩ (extChartAt I β).source = s ∩ U :=
-    inter_eq_left.mpr (inter_subset_right.trans inter_subset_right)
-  rw [hsα, hsβ]
-  exact setLIntegral_chartVolumeDensity_image_eq α β (hs.inter hU)
-    (inter_subset_right.trans inter_subset_left) (inter_subset_right.trans inter_subset_right)
-
-end TauCeti
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.MeasureTheory.Measure.Glue
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Function MeasureTheory MeasureTheory.Measure Set
-
-open scoped Topology
-
-namespace TauCeti
-
-variable {α ι : Type*} [MeasurableSpace α]
-
-/-- Measures `μ i` prescribed on measurable sets `s i` are the restrictions of a unique measure,
-provided that the sets `s i` with `i` in a countable index set `t` cover the space, and that each
-such `μ i` agrees with every `μ j` on the overlap `s i ∩ s j`. The overlap condition is necessary,
-and every `s i` is matched, not only those of the countable subcover. -/
-theorem existsUnique_restrict_eq {s : ι → Set α} {μ : ι → Measure α}
-    (hs : ∀ i, MeasurableSet (s i)) {t : Set ι} (ht : t.Countable) (hcover : ⋃ i ∈ t, s i = univ)
-    (h : ∀ i ∈ t, ∀ j, (μ i).restrict (s i ∩ s j) = (μ j).restrict (s i ∩ s j)) :
-    ∃! ν : Measure α, ∀ i, ν.restrict (s i) = (μ i).restrict (s i) := by
-  refine existsUnique_of_exists_of_unique ?_ fun ν ν' hν hν' ↦
-    ext_of_biUnion_eq_univ ht hcover fun i _ ↦ (hν i).trans (hν' i).symm
-  obtain rfl | htne := t.eq_empty_or_nonempty
-  · have : IsEmpty α := univ_eq_empty_iff.1 (by simpa [eq_comm] using hcover)
-    exact ⟨0, fun i ↦ Subsingleton.elim _ _⟩
-  -- Enumerate the countable subcover and sum the prescribed measures over its disjointed pieces.
-  obtain ⟨f, rfl⟩ := ht.exists_eq_range htne
-  set d := disjointed fun n ↦ s (f n) with hd_def
-  have hd : ∀ n, MeasurableSet (d n) := MeasurableSet.disjointed fun n ↦ hs (f n)
-  have hdcover : ⋃ n, d n = univ := by rw [hd_def, iUnion_disjointed, ← biUnion_range, hcover]
-  refine ⟨sum fun n ↦ (μ (f n)).restrict (d n), fun j ↦ ?_⟩
-  -- On each piece `d n ⊆ s (f n)`, the prescribed measure `μ (f n)` agrees with `μ j` on `s j`.
-  have hpiece (n : ℕ) : ((μ (f n)).restrict (d n)).restrict (s j) = (μ j).restrict (s j ∩ d n) := by
-    have hsub : s j ∩ d n ⊆ s (f n) ∩ s j :=
-      fun y hy ↦ ⟨disjointed_subset _ n hy.2, hy.1⟩
-    rw [restrict_restrict (hs j), ← restrict_restrict_of_subset hsub, h (f n) (mem_range_self n) j,
-      restrict_restrict_of_subset hsub]
-  have hdisj : Pairwise (Disjoint on fun n ↦ s j ∩ d n) :=
-    (disjoint_disjointed _).mono fun _ _ hmn ↦ hmn.mono inter_subset_right inter_subset_right
-  rw [restrict_sum _ (hs j), funext hpiece, ← restrict_iUnion hdisj fun n ↦ (hs j).inter (hd n),
-    ← inter_iUnion, hdcover, inter_univ]
-
-end TauCeti
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle MeasureTheory Set
-
-open scoped ContDiff ENNReal Manifold Topology
-
-noncomputable section
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
-
-variable (I M) in
-/-- The chart volume measures glue to a unique measure on the manifold. -/
-private theorem existsUnique_restrict_eq_chartRiemannianVolume :
-    ∃! ν : Measure M, ∀ α : M,
-      ν.restrict (chartAt H α).source = chartRiemannianVolume (I := I) α := by
-  obtain ⟨t, ht, hcover⟩ := LindelofSpace.elim_nhds_subcover (fun x : M ↦ (chartAt H x).source)
-    fun x ↦ chart_source_mem_nhds H x
-  simpa only [chartRiemannianVolume_restrict_source] using
-    existsUnique_restrict_eq (μ := chartRiemannianVolume (I := I))
-      (fun α : M ↦ (chartAt H α).open_source.measurableSet) ht hcover fun α _ β ↦ by
-        simpa only [extChartAt_source] using chartRiemannianVolume_restrict_overlap (I := I) α β
-
-variable (I M) in
-/-- The **Riemannian volume measure** of a manifold `M` with a continuous Riemannian metric: the
-unique measure whose restriction to the source of each preferred chart is the chart volume
-`TauCeti.chartRiemannianVolume`, coordinate Lebesgue measure weighted by the square root of the
-metric Gram determinant. It is characterized by `TauCeti.eq_riemannianVolume_iff`. -/
-def riemannianVolume : Measure M :=
-  (existsUnique_restrict_eq_chartRiemannianVolume I M).exists.choose
-
-section Coordinates
-
-attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
-
-end Coordinates
-
-section PositiveDensity
-
-attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
-
-end PositiveDensity
-
-end TauCeti
-
-end
 
 end
 
@@ -1457,7 +147,7 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle TauCeti
 
 open scoped ContDiff ENNReal Topology Manifold
 
@@ -1468,6 +158,15 @@ section Manifold
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
+
+/-- **The Riemannian volume** of a manifold of dimension `n`: the `n`-dimensional Hausdorff measure
+of the Riemannian distance, normalized as in Euclidean space. -/
+noncomputable def volumeMeasure [IsManifold I 1 M] [T3Space M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [MeasurableSpace M] [BorelSpace M] : Measure M :=
+  letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  μHE[finrank ℝ E]
 
 /-- The `(n - 1)`-dimensional Hausdorff measure on a Riemannian manifold of dimension `n`, for the
 Riemannian distance. It is normalized as in Euclidean space: on a smooth hypersurface it is the
@@ -1480,6 +179,24 @@ noncomputable def hypersurfaceMeasure [IsManifold I 1 M] [T3Space M]
   μHE[finrank ℝ E - 1]
 
 variable {M}
+
+/-- **The gradient** of `u` at `x`: the tangent vector `∇u` with `⟪∇u, v⟫ = du(v)` for all `v`. -/
+noncomputable def riemannianGradient [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    (u : M → ℝ) (x : M) : TangentSpace I x :=
+  letI : FiniteDimensional ℝ (TangentSpace I x) :=
+    VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
+  letI := FiniteDimensional.completeSpace ℝ (TangentSpace I x)
+  (InnerProductSpace.toDual ℝ (TangentSpace I x)).symm (mvfderiv I u x)
+
+/-- **The Laplace–Beltrami operator** `Δu = div ∇u`: the trace of the Levi-Civita covariant
+derivative of the gradient of `u`. -/
+noncomputable def laplacian [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (u : M → ℝ) (x : M) : ℝ :=
+  LinearMap.trace ℝ (TangentSpace I x)
+    (CovariantDerivative.leviCivitaConnection I M (riemannianGradient I u) x).toLinearMap
 
 /-- The open set `A` has smooth boundary: near every point `p` of its boundary, `A` is the set where
 `ρ < 0`, for a smooth function `ρ` with `ρ(p) = 0` and `dρ(p) ≠ 0`. -/
@@ -1494,16 +211,16 @@ variable (M) in
 /-- **The isoperimetric inequality (1.1).** The function `H` is positive and of class `C¹` on
 `(0, |M|)`, it is `0` at `|M|` if `|M|` is finite, and `|∂A|² ≥ H(|A|)` for the open sets `A` with
 compact closure and smooth boundary, `0 < |A| < |M|`. -/
-structure IsoperimetricInequality [IsManifold I 1 M] [T3Space M] [LindelofSpace M]
+structure IsoperimetricInequality [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     [MeasurableSpace M] [BorelSpace M] (h : ℝ → ℝ) : Prop where
-  contDiffOn : ContDiffOn ℝ 1 h (massInterval (riemannianVolume I M univ))
-  pos : ∀ x ∈ massInterval (riemannianVolume I M univ), 0 < h x
-  eq_zero : riemannianVolume I M univ ≠ ⊤ → h (riemannianVolume I M univ).toReal = 0
+  contDiffOn : ContDiffOn ℝ 1 h (massInterval (volumeMeasure I M univ))
+  pos : ∀ x ∈ massInterval (volumeMeasure I M univ), 0 < h x
+  eq_zero : volumeMeasure I M univ ≠ ⊤ → h (volumeMeasure I M univ).toReal = 0
   le_sq : ∀ A : Set M, IsOpen A → IsCompact (closure A) → HasSmoothBoundary I A →
-    (riemannianVolume I M A).toReal ∈ massInterval (riemannianVolume I M univ) →
-    ENNReal.ofReal (h (riemannianVolume I M A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2
+    (volumeMeasure I M A).toReal ∈ massInterval (volumeMeasure I M univ) →
+    ENNReal.ofReal (h (volumeMeasure I M A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2
 
 /-- **The assumptions on `u`**, on an open set `U` and above a level `τ ∈ [-∞, ∞]`: `u` is of class
 `C²` on `U`, the sets `{x ∈ U | u(x) ≥ t}` are compact for `t > τ`, and `Δu ≥ -c` where `u > τ`.
@@ -1516,7 +233,7 @@ structure IsSuperlevelAdmissible [IsManifold I 2 M]
   isOpen : IsOpen U
   contMDiffOn : ContMDiffOn I 𝓘(ℝ) 2 u U
   isCompact : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x}
-  le_laplaceBeltrami : ∀ x ∈ U, τ < u x → -c ≤ laplaceBeltrami I u x
+  le_laplacian : ∀ x ∈ U, τ < u x → -c ≤ laplacian I u x
 
 /-- `u` is a Morse function on `U`: its critical points in `U` are nondegenerate. The function is
 only of class `C²`, as in the paper. -/
@@ -1524,13 +241,18 @@ def IsMorseC2On (u : M → ℝ) (U : Set M) : Prop :=
   ∀ x ∈ U, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x
 
 /-- **The distribution function** `μ(t) = |{x ∈ U | u(x) ≥ t}|`. -/
-noncomputable def superlevelVolume [IsManifold I 1 M] [T2Space M] [LindelofSpace M]
+noncomputable def superlevelVolume [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     [MeasurableSpace M] [BorelSpace M] (u : M → ℝ) (U : Set M) (t : ℝ) : ℝ :=
-  (riemannianVolume I M {x ∈ U | t ≤ u x}).toReal
+  (volumeMeasure I M {x ∈ U | t ≤ u x}).toReal
 
 end Manifold
+
+/-- The standard metric of the plane is continuous. -/
+theorem isContinuousRiemannianBundle_complex :
+    IsContinuousRiemannianBundle ℂ (fun z : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+  instIsContinuousRiemannianBundle (riemannianMetricVectorSpace ℂ).toContinuousRiemannianMetric
 
 /-- `g` solves on `s` the differential equation (1.3), `g' = -h(g) / (c g)`. At the end points of an
 interval the derivative is one-sided. -/
@@ -1590,6 +312,145 @@ end
 end
 
 run_cmd do
+  let source := `TauCeti.Geometry.Manifold.Riemannian.Basic
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+public section
+
+open Bundle Manifold
+
+open scoped Bundle ContDiff Manifold
+
+noncomputable section
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, TopologicalSpace (V b)] [∀ b, AddCommGroup (V b)] [∀ b, Module ℝ (V b)]
+  [∀ b, IsTopologicalAddGroup (V b)] [∀ b, ContinuousConstSMul ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+end Bundle.ContMDiffRiemannianMetric
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+end Bundle.ContMDiffRiemannianMetric
+
+namespace Bundle.IsContinuousRiemannianBundle
+
+variable
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+end Bundle.IsContinuousRiemannianBundle
+
+namespace IsContMDiffRiemannianBundle
+
+variable
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
+  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
+  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
+  [FiberBundle F V] [VectorBundle ℝ F V]
+
+/-- A `C^n` Riemannian bundle is a continuous Riemannian bundle. Like
+`Bundle.IsContinuousRiemannianBundle.toIsContMDiffZero`, this is a theorem rather than an instance:
+the model `IB` and the smoothness `n` do not appear in its conclusion. -/
+theorem toIsContinuousRiemannianBundle [IsContMDiffRiemannianBundle IB n F V] :
+    IsContinuousRiemannianBundle F V := by
+  obtain ⟨g, hg, hinner⟩ :=
+    IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
+  exact ⟨⟨g, hg.continuous, hinner⟩⟩
+
+section Tangent
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
+  [VectorBundle ℝ E (TangentSpace I : M → Type _)]
+
+/-- Local instance passing from a smooth tangent metric to a continuous one. -/
+local instance toIsContinuousRiemannianBundleTangentOfInfty
+    [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] :
+    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+  toIsContinuousRiemannianBundle
+    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
+
+end Tangent
+
+end IsContMDiffRiemannianBundle
+
+namespace Bundle.ContMDiffRiemannianMetric
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [MetricSpace M] [ChartedSpace H M]
+  [IsManifold I ∞ M]
+
+end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti
+
+open scoped InnerProductSpace
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ F H'}
+  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
+  [RiemannianBundle (fun y : N ↦ TangentSpace I' y)]
+
+end TauCeti
+
+namespace TauCeti
+
+variable
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+end TauCeti
+
+namespace TauCeti.Manifold
+
+end TauCeti.Manifold
+
+end
+
+end
+
+end
+
+run_cmd do
   let source := `Monotonicity.Rearrangement
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1598,7 +459,7 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle
 
 open scoped ContDiff ENNReal Topology Manifold
 
@@ -1617,334 +478,6 @@ end
 end
 
 run_cmd do
-  let source := `TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Conformal
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Bornology
-
-open scoped Manifold ContDiff ENNReal
-
-noncomputable section
-
-namespace Bundle.ContMDiffRiemannianMetric
-
-variable
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {E : B → Type*} [TopologicalSpace (TotalSpace F E)]
-  [∀ b, TopologicalSpace (E b)] [∀ b, AddCommGroup (E b)] [∀ b, Module ℝ (E b)]
-  [∀ b, ContinuousConstSMul ℝ (E b)]
-  [FiberBundle F E] [VectorBundle ℝ F E]
-
-/-- The Riemannian metric `f • g` obtained by multiplying a `C^n` Riemannian metric `g` by a
-positive `C^n` function `f` on the base. -/
-def rescale (g : ContMDiffRiemannianMetric IB n F E) (f : B → ℝ)
-    (hf : ContMDiff IB 𝓘(ℝ) n f) (hf_pos : ∀ b, 0 < f b) :
-    ContMDiffRiemannianMetric IB n F E where
-  inner b := f b • g.inner b
-  symm b v w := by
-    simp only [smul_apply, g.symm b v w]
-  pos b v hv := by
-    simpa only [smul_apply, smul_eq_mul] using
-      mul_pos (hf_pos b) (g.pos b v hv)
-  isVonNBounded b := by
-    -- The unit ball of `f b • g` is the unit ball of `g` scaled by `(√(f b))⁻¹`.
-    set c := Real.sqrt (f b)
-    have hc : 0 < c := Real.sqrt_pos.mpr (hf_pos b)
-    refine ((g.isVonNBounded b).image (c⁻¹ • ContinuousLinearMap.id ℝ (E b))).subset ?_
-    intro v hv
-    refine ⟨c • v, ?_, by simp [smul_smul, mul_inv_cancel₀ hc.ne']⟩
-    simp only [Set.mem_ofPred_eq, smul_apply, smul_eq_mul, map_smul] at hv ⊢
-    calc c * (c * g.inner b v v) = f b * g.inner b v v := by
-          rw [← mul_assoc, Real.mul_self_sqrt (hf_pos b).le]
-      _ < 1 := hv
-  contMDiff := hf.smul_section g.contMDiff
-
-end Bundle.ContMDiffRiemannianMetric
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.Pullback.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Manifold Filter
-
-open scoped ContDiff Manifold Topology
-
-noncomputable section
-
-namespace Bundle
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
-  {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J 1 N] {n : ℕ∞ω}
-
-/-- Pulling back parameter-dependent tangent bilinear forms preserves their smoothness
-within the parameter set, read in the source tangent trivialization. -/
-theorem contMDiffWithinAt_trivializationAt_bilinearForm_pullback
-    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
-    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
-    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] {g : P → M} {f : P → N}
-    {b : ∀ p : P, TangentSpace J (f p) →L[ℝ] TangentSpace J (f p) →L[ℝ] ℝ}
-    {L : ∀ p : P, TangentSpace I (g p) →L[ℝ] TangentSpace J (f p)} {p₀ : P} {s : Set P}
-    (hp₀ : p₀ ∈ s) (hg : ContinuousWithinAt g s p₀)
-    (hb : ContMDiffWithinAt IP (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun p ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (f p) (b p)) s p₀)
-    (hL : ContMDiffWithinAt IP 𝓘(ℝ, E →L[ℝ] F) n (inTangentCoordinates I J g f L p₀) s p₀) :
-    ContMDiffWithinAt IP 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n
-      (fun p ↦ (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (g p₀)
-        ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2) s p₀ := by
-  obtain ⟨hfn, hb'⟩ := contMDiffWithinAt_totalSpace_iff.1 hb
-  let A := inTangentCoordinates I J g f L p₀
-  let B (p : P) := (trivializationAt (F →L[ℝ] F →L[ℝ] ℝ)
-    (fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (f p₀) ⟨f p, b p⟩).2
-  let D (p : P) := (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
-    (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (g p₀)
-    ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2
-  have hsmooth := ContinuousLinearMap.contDiff_precomp_comp.contMDiff.contMDiffAt
-    |>.comp_contMDiffWithinAt p₀ (hb'.prodMk_space hL)
-  have heq : D =ᶠ[𝓝[s] p₀]
-      (fun p ↦ (ContinuousLinearMap.precomp ℝ (A p)).comp ((B p).comp (A p))) := by
-    filter_upwards [hg
-      ((trivializationAt E (TangentSpace I : M → Type _) (g p₀)).open_baseSet.mem_nhds
-        (mem_baseSet_trivializationAt E (TangentSpace I : M → Type _) (g p₀))),
-      hfn.continuousWithinAt
-        ((trivializationAt F (TangentSpace J : N → Type _) (f p₀)).open_baseSet.mem_nhds
-          (mem_baseSet_trivializationAt F (TangentSpace J : N → Type _) (f p₀)))] with y hy hfy
-    dsimp only [D, A, B]
-    have hyhom : g y ∈ (trivializationAt (E →L[ℝ] ℝ)
-        (fun z : M ↦ TangentSpace I z →L[ℝ] ℝ) (g p₀)).baseSet := by
-      simpa using hy
-    have hfyhom : f y ∈ (trivializationAt (F →L[ℝ] ℝ)
-        (fun z : N ↦ TangentSpace J z →L[ℝ] ℝ) (f p₀)).baseSet := by
-      simpa using hfy
-    ext v w
-    simp only [hom_trivializationAt_apply, ContinuousLinearMap.inCoordinates, inTangentCoordinates,
-      Function.comp_apply, ContinuousLinearMap.coe_comp,
-      Trivialization.continuousLinearMapAt_apply, Trivialization.linearMapAt_apply, hyhom, hfyhom,
-      ite_true, Trivial.fiberBundle_trivializationAt', Trivial.trivialization_baseSet, Set.mem_univ,
-      Trivial.trivialization_apply, Set.mem_preimage.1 hfy, ContinuousLinearMap.precomp_apply]
-    simp only [← Trivialization.continuousLinearMapAt_apply_of_mem ℝ _ hfy,
-      Trivialization.symmL_continuousLinearMapAt _ hfy]
-  exact hsmooth.congr_of_eventuallyEq heq (heq.self_of_nhdsWithin hp₀)
-
-/-- Pull back a family `b p` of bilinear forms on the tangent spaces `T_{f p} N`, depending on a
-parameter `p` and `C^n` along `f` at `p₀`, along a family of linear maps
-`L p : T_{g p} M → T_{f p} N` that is `C^n` at `p₀` in tangent coordinates. Read in the
-trivialization of the bundle of bilinear forms on `T M` at `g p₀`, the resulting family of
-bilinear forms `(v, w) ↦ b p (L p v, L p w)` on `T_{g p} M` is `C^n` at `p₀`.
-
-For `g = id` this says that the pulled-back forms are a `C^n` section
-(`Bundle.contMDiffAt_bilinearForm_pullback_of_inTangentCoordinates`). Other choices of `g`, such
-as a projection `M × P → M`, give the joint regularity of pullbacks along families of maps. -/
-theorem contMDiffAt_trivializationAt_bilinearForm_pullback
-    {EP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
-    {HP : Type*} [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
-    {P : Type*} [TopologicalSpace P] [ChartedSpace HP P] {g : P → M} {f : P → N}
-    {b : ∀ p : P, TangentSpace J (f p) →L[ℝ] TangentSpace J (f p) →L[ℝ] ℝ}
-    {L : ∀ p : P, TangentSpace I (g p) →L[ℝ] TangentSpace J (f p)} {p₀ : P}
-    (hg : ContinuousAt g p₀)
-    (hb : ContMDiffAt IP (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun p ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (f p) (b p)) p₀)
-    (hL : ContMDiffAt IP 𝓘(ℝ, E →L[ℝ] F) n (inTangentCoordinates I J g f L p₀) p₀) :
-    ContMDiffAt IP 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ) n
-      (fun p ↦ (trivializationAt (E →L[ℝ] E →L[ℝ] ℝ)
-        (fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) (g p₀)
-        ⟨g p, (ContinuousLinearMap.precomp ℝ (L p)).comp ((b p).comp (L p))⟩).2) p₀ :=
-  contMDiffWithinAt_univ.mp <|
-    contMDiffWithinAt_trivializationAt_bilinearForm_pullback (Set.mem_univ p₀)
-      hg.continuousWithinAt hb.contMDiffWithinAt hL.contMDiffWithinAt
-
-/-- Pull back a family `b x` of bilinear forms on the tangent spaces `T_{f x} N`, a `C^n` section
-along `f` at `x₀`, along a family of linear maps `L x : T_x M → T_{f x} N` that is `C^n` at `x₀` in
-tangent coordinates. The result, the family of bilinear forms `(v, w) ↦ b x (L x v, L x w)`, is a
-`C^n` section at `x₀`. -/
-theorem contMDiffAt_bilinearForm_pullback_of_inTangentCoordinates {f : M → N}
-    {b : ∀ x : M, TangentSpace J (f x) →L[ℝ] TangentSpace J (f x) →L[ℝ] ℝ}
-    {L : ∀ x : M, TangentSpace I x →L[ℝ] TangentSpace J (f x)} {x₀ : M}
-    (hb : ContMDiffAt I (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) (f x) (b x)) x₀)
-    (hL : ContMDiffAt I 𝓘(ℝ, E →L[ℝ] F) n (inTangentCoordinates I J id f L x₀) x₀) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-        ((ContinuousLinearMap.precomp ℝ (L x)).comp ((b x).comp (L x)))) x₀ :=
-  (contMDiffAt_section_iff x₀).2 <|
-    contMDiffAt_trivializationAt_bilinearForm_pullback (g := id) continuousAt_id hb hL
-
-/-- The pullback of a family `b` of bilinear forms on the tangent spaces of `N` that is a `C^n`
-section at `f x₀`, along a map `f` that is `C^(n+1)` at `x₀`, is a `C^n` section at `x₀`: the family
-of bilinear forms `(v, w) ↦ b_{f x}(df_x v, df_x w)`. -/
-theorem contMDiffAt_bilinearForm_pullback
-    {b : ∀ y : N, TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ} {f : M → N} {x₀ : M}
-    (hb : ContMDiffAt J (J.prod 𝓘(ℝ, F →L[ℝ] F →L[ℝ] ℝ)) n
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F →L[ℝ] ℝ)
-        (E := fun y : N ↦ TangentSpace J y →L[ℝ] TangentSpace J y →L[ℝ] ℝ) y (b y)) (f x₀))
-    (hf : ContMDiffAt I J (n + 1) f x₀) :
-    ContMDiffAt I (I.prod 𝓘(ℝ, E →L[ℝ] E →L[ℝ] ℝ)) n
-      (fun x ↦ TotalSpace.mk' (E →L[ℝ] E →L[ℝ] ℝ)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x →L[ℝ] ℝ) x
-        ((ContinuousLinearMap.precomp ℝ (mfderiv I J f x)).comp
-          ((b (f x)).comp (mfderiv I J f x)))) x₀ :=
-  contMDiffAt_bilinearForm_pullback_of_inTangentCoordinates
-    (hb.comp x₀ (hf.of_le le_self_add)) (hf.mfderiv_const le_rfl)
-
-namespace RiemannianMetric
-
-variable [FiniteDimensional ℝ E]
-
-end RiemannianMetric
-
-namespace ContMDiffRiemannianMetric
-
-end ContMDiffRiemannianMetric
-
-end Bundle
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.Induced
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Manifold
-
-open scoped ContDiff Manifold Topology
-
-noncomputable section
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] {n : ℕ∞ω}
-  [FiniteDimensional ℝ E] {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-  {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
-
-/-- Mathlib's derived `IsNormableSpace` instance on `TangentSpace I x` is stated with the model
-space's `Module` instance instead of the tangent space's own one, so instance search never finds
-it; restate it against the tangent space's structure. -/
-local instance (x : M) : IsNormableSpace ℝ (TangentSpace I x) :=
-  instIsNormableSpaceTangentSpace I x
-
-/-- The Riemannian metric induced on `M` by a `C^(n+1)` map `f : M → F` into a real inner product
-space whose differential is injective at every point: the inner product of two tangent vectors is
-the inner product of their images under the differential `mvfderiv I f x` of `f`, read in `F`. -/
-def inducedRiemannianMetric (f : M → F) (hf : ContMDiff I 𝓘(ℝ, F) (n + 1) f)
-    (hinj : ∀ x, Function.Injective (mvfderiv I f x)) :
-    ContMDiffRiemannianMetric I n E (fun x : M ↦ TangentSpace I x) where
-  inner x := (innerSL ℝ : F →L[ℝ] F →L[ℝ] ℝ).bilinearComp (mvfderiv I f x) (mvfderiv I f x)
-  symm _ _ _ := real_inner_comm _ _
-  pos x _ hv := real_inner_self_pos.2
-    ((map_ne_zero_iff (mvfderiv I f x : E →L[ℝ] F) (hinj x)).2 hv)
-  isVonNBounded x := by
-    -- An injective linear map from a finite-dimensional space is antilipschitz, so the
-    -- preimage of the ambient unit ball is bounded.
-    -- Use the model norm on `E`, since the Riemannian norm on the tangent space is being built.
-    let A : E →L[ℝ] F := mvfderiv I f x
-    obtain ⟨K, -, hK⟩ := A.toLinearMap.exists_antilipschitzWith
-      (LinearMap.ker_eq_bot.2 (hinj x))
-    refine NormedSpace.isVonNBounded_of_isBounded ℝ (E := E)
-      ((hK.isBounded_preimage (Metric.isBounded_ball (x := (0 : F)) (r := 1))).subset ?_)
-    intro v hv
-    have hv' : inner ℝ (A v) (A v) < 1 := hv
-    rw [real_inner_self_eq_norm_sq] at hv'
-    simp only [Set.mem_preimage, Metric.mem_ball, dist_zero_right, ContinuousLinearMap.coe_coe]
-    nlinarith only [hv']
-  contMDiff x := by
-    -- This is the pullback of the standard Riemannian metric on `F`.
-    exact contMDiffAt_bilinearForm_pullback
-      ((riemannianMetricVectorSpace F).contMDiff (f x) |>.of_le le_top) (hf x)
-
-end TauCeti
-
-end
-
-end
-
-end
-
-run_cmd do
-  let source := `TauCeti.Geometry.Manifold.Riemannian.Sphere.Basic
-  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
-  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
-
-section
-
-public section
-
-open Bundle Metric Module
-
-open scoped ContDiff Manifold
-
-noncomputable section
-
-namespace TauCeti
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {n : ℕ}
-  [Fact (finrank ℝ E = n + 1)]
-
-/-- The round metric on the unit sphere of `E`: the analytic Riemannian metric induced by the
-inclusion of the sphere into `E`. -/
-def sphereRoundMetric :
-    ContMDiffRiemannianMetric (𝓡 n) ω (EuclideanSpace ℝ (Fin n))
-      (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
-  inducedRiemannianMetric (n := ω) ((↑) : sphere (0 : E) 1 → E) contMDiff_coe_sphere
-    injective_mvfderiv_subtypeVal_sphere
-
-/-- The unit sphere is a Riemannian manifold for its round metric. -/
-instance instRiemannianBundleSphere :
-    RiemannianBundle (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
-  ⟨(sphereRoundMetric (E := E)).toRiemannianMetric⟩
-
-/-- The round metric is continuous. -/
-instance instIsContinuousRiemannianBundleSphere :
-    IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin n))
-      (fun x : sphere (0 : E) 1 ↦ TangentSpace (𝓡 n) x) :=
-  Bundle.instIsContinuousRiemannianBundle
-    (sphereRoundMetric (E := E)).toContinuousRiemannianMetric
-
-end TauCeti
-
-end
-
-end
-
-end
-
-run_cmd do
   let source := `Monotonicity.Applications.Exponential
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1953,7 +486,7 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle
 
 open scoped ContDiff ENNReal Topology Manifold
 
@@ -2007,7 +540,8 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Metric InnerProductSpace Laplacian Bundle
+  TauCeti TauCeti.Manifold
 
 open scoped ContDiff ENNReal Topology Manifold
 
@@ -2051,89 +585,6 @@ structure. -/
 instance instIsManifoldReal : IsManifold 𝓘(ℝ, ℂ) ω ℍ :=
   _root_.UpperHalfPlane.isOpenEmbedding_coe.isManifold_singleton
 
-private theorem poincare_symmL (α z : ℍ) (v : ℂ) :
-    (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : ℍ → Type) α).symmL ℝ z v =
-      (tangentSpaceCastModel 𝓘(ℝ, ℂ) z).symm v := by
-  rw [TangentBundle.symmL_trivializationAt_eq_core (by simp)]
-  -- The singleton atlas makes this change of coordinates a self transition.
-  exact tangentCoordChange_self (x := z) (I := 𝓘(ℝ, ℂ)) (by simp)
-
-private theorem poincare_symm (α z : ℍ) (v : ℂ) :
-    (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : ℍ → Type) α).symm z v =
-      (tangentSpaceCastModel 𝓘(ℝ, ℂ) z).symm v := by
-  simpa only [Trivialization.symmL_apply (R := ℝ)
-    (trivializationAt ℂ (TangentSpace 𝓘(ℝ, ℂ) : ℍ → Type) α) (by simp)] using
-    poincare_symmL α z v
-
-/-- The flat metric on the upper half-plane: the Euclidean tensor of `ℂ`, read through the
-inclusion chart. -/
-private def euclideanMetric :
-    ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
-      (fun z : ℍ ↦ TangentSpace 𝓘(ℝ, ℂ) z) where
-  inner z := by
-    -- Defining a foundational tangent metric uses the explicit identification with its model.
-    let e := tangentSpaceCastModel 𝓘(ℝ, ℂ) z
-    exact (e.symm.arrowCongr (e.symm.arrowCongr (ContinuousLinearEquiv.refl ℝ ℝ)))
-      (innerSL ℝ (E := ℂ))
-  symm z v w := by
-    simp only [ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_symm,
-      ContinuousLinearEquiv.refl_apply]
-    exact real_inner_comm (tangentSpaceCastModel 𝓘(ℝ, ℂ) z v)
-      (tangentSpaceCastModel 𝓘(ℝ, ℂ) z w) |>.symm
-  pos z v hv := by
-    simp only [ContinuousLinearEquiv.arrowCongr_apply, ContinuousLinearEquiv.symm_symm,
-      ContinuousLinearEquiv.refl_apply]
-    exact real_inner_self_pos.mpr ((tangentSpaceCastModel 𝓘(ℝ, ℂ) z).map_ne_zero_iff.mpr hv)
-  isVonNBounded z := by
-    let e := tangentSpaceCastModel 𝓘(ℝ, ℂ) z
-    have hb := (NormedSpace.isVonNBounded_ball ℝ ℂ 1).image e.symm.toContinuousLinearMap
-    apply Bornology.IsVonNBounded.subset (s₂ := e.symm '' Metric.ball (0 : ℂ) 1) ?_ hb
-    intro v hv
-    refine ⟨e v, ?_, e.symm_apply_apply v⟩
-    rw [Metric.mem_ball, dist_zero_right]
-    dsimp at hv
-    erw [innerSL_apply_apply, real_inner_self_eq_norm_sq] at hv
-    nlinarith [norm_nonneg (e v)]
-  contMDiff := by
-    intro α
-    rw [contMDiffAt_section_iff]
-    let euclidean : ℂ →L[ℝ] ℂ →L[ℝ] ℝ := innerSL ℝ
-    have hconst : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ →L[ℝ] ℂ →L[ℝ] ℝ) ∞
-        (fun _ : ℍ ↦ euclidean) α :=
-      contMDiffAt_const
-    convert hconst using 1
-    ext z v w
-    simp only [hom_trivializationAt_apply]
-    rw [inCoordinates_apply_eq₂ (by simp) (by simp) (by simp)]
-    simp [Trivial.fiberBundle_trivializationAt', Trivial.linearMapAt_trivialization,
-      poincare_symm, euclidean, ContinuousLinearEquiv.arrowCongr_apply]
-
-/-- The factor `im⁻²` of the Poincaré metric is smooth on the upper half-plane. -/
-private theorem contMDiff_inv_im_sq :
-    ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ fun z : ℍ ↦ (z.im ^ 2)⁻¹ := by
-  intro α
-  have hcoe : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ _root_.UpperHalfPlane.coe α :=
-    contMDiffAt_extChartAt
-  have him : ContMDiffAt 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ _root_.UpperHalfPlane.im α :=
-    Complex.imCLM.contMDiff.contMDiffAt.comp α hcoe
-  exact (him.pow 2).inv₀ (by positivity)
-
-/-- The smooth Poincaré metric: the Euclidean tensor rescaled by `im⁻²`. -/
-def poincareRiemannianMetric :
-    ContMDiffRiemannianMetric 𝓘(ℝ, ℂ) ∞ ℂ
-      (fun z : ℍ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
-  euclideanMetric.rescale (fun z : ℍ ↦ (z.im ^ 2)⁻¹) contMDiff_inv_im_sq
-    fun z ↦ inv_pos.mpr (sq_pos_of_pos z.im_pos)
-
-/-- The tangent bundle of the upper half-plane carries the Poincaré tensor. -/
-instance instRiemannianBundle : RiemannianBundle (fun z : ℍ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
-  ⟨poincareRiemannianMetric.toRiemannianMetric⟩
-
-/-- Continuity of the Poincaré tensor makes the Riemannian volume construction applicable. -/
-instance instIsContinuousRiemannianBundle :
-    IsContinuousRiemannianBundle ℂ (fun z : ℍ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
-  Bundle.instIsContinuousRiemannianBundle poincareRiemannianMetric.toContinuousRiemannianMetric
-
 end TauCeti.UpperHalfPlane
 
 end
@@ -2151,7 +602,7 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Metric Bundle TauCeti TauCeti.Manifold
 
 open scoped ContDiff ENNReal Topology Manifold
 
@@ -2220,7 +671,7 @@ section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 
-open scoped ContDiff ENNReal Topology Manifold
+open scoped ContDiff ENNReal Topology Manifold TauCeti.ManifoldWeakWhitney
 
 namespace Monotonicity
 
@@ -2252,7 +703,7 @@ theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequal
 theorem IsSuperlevelAdmissible.isODESolution_le (hiso : IsoperimetricInequality I M h)
     (hc : 0 < c) (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
     {g : ℝ → ℝ} (hg : IsODESolution h c g (Icc t₁ t₂))
-    (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (riemannianVolume I M univ))
+    (hgV : ∀ t ∈ Icc t₁ t₂, g t ∈ massInterval (volumeMeasure I M univ))
     (h2 : g t₂ ≤ superlevelVolume I u U t₂) : g t₁ ≤ superlevelVolume I u U t₁ := by
   sorry
 
@@ -2304,7 +755,7 @@ almost all `t < t₀ = sup u`. -/
 theorem theorem1_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : ContMDiff I 𝓘(ℝ) 2 u)
     (hmorse : ∀ x, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x)
-    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplaceBeltrami I u x) :
+    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplacian I u x) :
     (∀ a b : ℝ, AbsolutelyContinuousOnInterval (superlevelVolume I u univ) a b) ∧
       ∀ᵐ t : ℝ, (∃ x, t < u x) → ∃ d, HasDerivAt (superlevelVolume I u univ) d t ∧
         d ≤ -(h (superlevelVolume I u univ t) / (c * superlevelVolume I u univ t)) := by
@@ -2315,7 +766,7 @@ theorem theorem1_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
 `g(t₁) ≤ μ(t₁)`. If `M` is compact, its dimension must be at least `2`. -/
 theorem theorem1_2 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hdim : CompactSpace M → 2 ≤ finrank ℝ E) (hu : ContMDiff I 𝓘(ℝ) 2 u)
-    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplaceBeltrami I u x)
+    (hcomp : ∀ t : ℝ, IsCompact {x | t ≤ u x}) (hΔ : ∀ x, -c ≤ laplacian I u x)
     {t₁ t₂ : ℝ} (h12 : t₁ < t₂) (h2 : ∃ x, t₂ < u x) :
     ∃ g : ℝ → ℝ, g t₂ = superlevelVolume I u univ t₂ ∧ IsODESolution h c g (Icc t₁ t₂) ∧
       ∀ t ∈ Icc t₁ t₂, 0 < g t ∧ g t ≤ superlevelVolume I u univ t := by
@@ -2331,17 +782,17 @@ theorem theorem1_3 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U ⊥ c) {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
     (hFm : StrictMono F) (hF0 : Tendsto F atBot (𝓝 0)) (hG : ConvexOn ℝ (Icc 0 (F t₀)) G)
     (hGc : ContinuousOn G (Icc 0 (F t₀))) (hG0 : G 0 = 0)
-    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂riemannianVolume I M = 1)
+    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂volumeMeasure I M = 1)
     (hμ : IsODESolution h c μ₀ (Iio t₀))
-    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (riemannianVolume I M univ))
+    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (volumeMeasure I M univ))
     (hμ0 : Tendsto μ₀ (𝓝[<] t₀) (𝓝 0)) (hμ1 : ∫ t in Iio t₀, deriv F t * μ₀ t = 1) :
     (∀ x ∈ U, u x ≤ t₀) ∧
-      extIntegral ((riemannianVolume I M).restrict U) (fun x ↦ G (F (u x))) ≤
+      extIntegral ((volumeMeasure I M).restrict U) (fun x ↦ G (F (u x))) ≤
         extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * μ₀ t) ∧
       (¬ IsLinearOn G (F t₀) →
-        extIntegral ((riemannianVolume I M).restrict U) (fun x ↦ G (F (u x))) =
+        extIntegral ((volumeMeasure I M).restrict U) (fun x ↦ G (F (u x))) =
           extIntegral (volume.restrict (Iio t₀)) (fun t ↦ deriv G (F t) * deriv F t * μ₀ t) →
-        extIntegral ((riemannianVolume I M).restrict U) (fun x ↦ G (F (u x))) = ⊥ ∨
+        extIntegral ((volumeMeasure I M).restrict U) (fun x ↦ G (F (u x))) = ⊥ ∨
           ∀ t < t₀, superlevelVolume I u U t = μ₀ t) := by
   sorry
 
@@ -2351,30 +802,30 @@ equality if and only if `μ = μ₀` and `Ω` is a superlevel set of `u`, up to 
 `|Ω| = |M|` the same holds with `Ω = M` if `G` is not linear; if `G` is linear, there is equality
 for every `u`. -/
 theorem theorem5_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
-    (hu : IsSuperlevelAdmissible I u U ⊥ c) (hU : riemannianVolume I M Uᶜ = 0)
+    (hu : IsSuperlevelAdmissible I u U ⊥ c) (hU : volumeMeasure I M Uᶜ = 0)
     {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
     (hFm : StrictMono F) (hF0 : Tendsto F atBot (𝓝 0)) (hG : ConvexOn ℝ (Icc 0 (F t₀)) G)
     (hGc : ContinuousOn G (Icc 0 (F t₀))) (hG0 : G 0 = 0) (hGpos : ∀ x ∈ Ioc 0 (F t₀), 0 < G x)
-    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂riemannianVolume I M = 1)
+    (hnorm : ∫⁻ x in U, ENNReal.ofReal (F (u x)) ∂volumeMeasure I M = 1)
     (hμ : IsODESolution h c μ₀ (Iio t₀))
-    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (riemannianVolume I M univ))
+    (hμV : ∀ t < t₀, μ₀ t ∈ massInterval (volumeMeasure I M univ))
     (hμ0 : Tendsto μ₀ (𝓝[<] t₀) (𝓝 0)) (hμ1 : ∫ t in Iio t₀, deriv F t * μ₀ t = 1)
     {Ω : Set M} (hΩ : MeasurableSet Ω) :
-    ∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M ≤
-        profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ∧
-      (riemannianVolume I M Ω ≠ 0 → riemannianVolume I M Ω < riemannianVolume I M univ →
-        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M =
-            profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ↔
-          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[riemannianVolume I M]
-            {x | Function.invFunOn μ₀ (Iio t₀) (riemannianVolume I M Ω).toReal ≤ u x})) ∧
-      (¬ IsLinearOn G (F t₀) → riemannianVolume I M Ω = riemannianVolume I M univ →
-        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M =
-            profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ↔
-          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[riemannianVolume I M] univ)) ∧
-      (IsLinearOn G (F t₀) → riemannianVolume I M Ω = riemannianVolume I M univ →
-        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂riemannianVolume I M =
-            profileIntegral F G μ₀ t₀ (riemannianVolume I M Ω) ↔
-          Ω =ᵐ[riemannianVolume I M] univ)) := by
+    ∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M ≤
+        profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ∧
+      (volumeMeasure I M Ω ≠ 0 → volumeMeasure I M Ω < volumeMeasure I M univ →
+        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M =
+            profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ↔
+          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[volumeMeasure I M]
+            {x | Function.invFunOn μ₀ (Iio t₀) (volumeMeasure I M Ω).toReal ≤ u x})) ∧
+      (¬ IsLinearOn G (F t₀) → volumeMeasure I M Ω = volumeMeasure I M univ →
+        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M =
+            profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ↔
+          (∀ t < t₀, superlevelVolume I u U t = μ₀ t) ∧ Ω =ᵐ[volumeMeasure I M] univ)) ∧
+      (IsLinearOn G (F t₀) → volumeMeasure I M Ω = volumeMeasure I M univ →
+        (∫⁻ x in Ω, ENNReal.ofReal (G (F (u x))) ∂volumeMeasure I M =
+            profileIntegral F G μ₀ t₀ (volumeMeasure I M Ω) ↔
+          Ω =ᵐ[volumeMeasure I M] univ)) := by
   sorry
 
 end Monotonicity
@@ -2392,14 +843,29 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold InnerProductGeometry
 
-open scoped ContDiff ENNReal Topology Manifold
+open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace
 
 namespace Monotonicity
 
-/-- **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`. -/
-theorem isoperimetricInequality_sphere :
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+open scoped EuclideanSpace in
+/-- **Lévy's isoperimetric inequality of the unit sphere**: `|∂A|² ≥ 4π |A| - |A|²`. The
+Riemannian structure `g` is the one induced by the inclusion `ι` of the sphere in the space:
+`⟪v, w⟫ = ⟪dι(v), dι(w)⟫`. -/
+theorem isoperimetricInequality_sphere
+    (g : RiemannianBundle fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦
+      TangentSpace (𝓡 2) x)
+    (_ : IsContinuousRiemannianBundle (EuclideanSpace ℝ (Fin 2))
+      fun x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 ↦ TangentSpace (𝓡 2) x)
+    (hg : ∀ (x : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) (v w : TangentSpace (𝓡 2) x),
+      inner ℝ v w = inner ℝ
+        (mvfderiv (𝓡 2)
+          (Subtype.val : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) x v)
+        (mvfderiv (𝓡 2)
+          (Subtype.val : Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1 → _) x w)) :
     IsoperimetricInequality (𝓡 2) (Metric.sphere (0 : EuclideanSpace ℝ (Fin 3)) 1)
       fun x ↦ 4 * Real.pi * x - x ^ 2 := by
   sorry
@@ -2504,6 +970,8 @@ namespace Monotonicity
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
+attribute [local instance] isContinuousRiemannianBundle_complex
+
 /-- **The isoperimetric inequality of the plane**: `|∂A|² ≥ 4π |A|`. -/
 theorem isoperimetricInequality_complex :
     IsoperimetricInequality 𝓘(ℝ, ℂ) ℂ fun x ↦ 4 * Real.pi * x := by
@@ -2524,7 +992,8 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Metric InnerProductSpace Laplacian Bundle
+  TauCeti TauCeti.Manifold
 
 open scoped ContDiff ENNReal Topology Manifold
 
@@ -2591,8 +1060,17 @@ open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity
 
-/-- **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`. -/
-theorem isoperimetricInequality_upperHalfPlane :
+attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
+
+/-- **The isoperimetric inequality of the hyperbolic plane**: `|∂A|² ≥ 4π |A| + |A|²`. The
+Riemannian structure `g` is that of the upper half-plane, `⟪v, w⟫ = ⟪dι(v), dι(w)⟫ / (Im z)²` for
+the inclusion `ι` in `ℂ`. -/
+theorem isoperimetricInequality_upperHalfPlane
+    (g : RiemannianBundle fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+    (_ : IsContinuousRiemannianBundle ℂ fun z : UpperHalfPlane ↦ TangentSpace 𝓘(ℝ, ℂ) z)
+    (hg : ∀ (z : UpperHalfPlane) (v w : TangentSpace 𝓘(ℝ, ℂ) z),
+      inner ℝ v w = inner ℝ (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z v)
+        (mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z w) / z.im ^ 2) :
     IsoperimetricInequality 𝓘(ℝ, ℂ) UpperHalfPlane fun x ↦ 4 * Real.pi * x + x ^ 2 := by
   sorry
 
@@ -2611,7 +1089,7 @@ section
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Metric Bundle TauCeti TauCeti.Manifold
 
 open scoped ContDiff ENNReal Topology Manifold
 

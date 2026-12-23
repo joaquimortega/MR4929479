@@ -278,7 +278,7 @@ theorem singleCrossing_glauberLog (hα : 0 < α) (hp : 0 < p) (hf : Differentiab
         (continuous_glauberDensity hp hf)) fun x hx ↦ ?_
       by_contra h
       exact (hKs h).not_ge hx
-    · exact (laplaceBeltrami_glauberLog hf hz).2.ge
+    · exact (laplacian_eq_laplaceBeltrami _ _).trans (laplaceBeltrami_glauberLog hf hz).2 |>.ge
   have hode : IsODESolution (fun x ↦ 4 * Real.pi * x) (2 * α) (fun t ↦ -2 * Real.pi * t / α)
       (Iio 0) := by
     intro t (ht : t < 0)
@@ -291,10 +291,11 @@ theorem singleCrossing_glauberLog (hα : 0 < α) (hp : 0 < p) (hf : Differentiab
     ring
   have hcr := hadm.singleCrossing isoperimetricInequality_complex (by positivity) hode
     fun t ht ↦ ⟨div_pos (by nlinarith [Real.pi_pos]) hα, by
-      rw [riemannianVolume_eq_volume,
+      rw [volumeMeasure_eq_riemannianVolume, riemannianVolume_eq_volume,
         measure_univ_of_isAddLeftInvariant (volume : Measure ℂ)]
       exact ENNReal.ofReal_lt_top⟩
-  rwa [riemannianVolume_eq_volume, Measure.restrict_eq_self_of_ae_mem
+  rwa [volumeMeasure_eq_riemannianVolume, riemannianVolume_eq_volume,
+    Measure.restrict_eq_self_of_ae_mem
     (show ∀ᵐ z, z ∈ U from ae_ne_zero hf hf0)] at hcr
 
 /-! ### The normalized functions -/

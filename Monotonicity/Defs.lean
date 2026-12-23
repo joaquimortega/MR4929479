@@ -6,8 +6,6 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Mathlib
-public import TauCeti.Geometry.Manifold.Riemannian.Laplacian
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
 public import TauCeti.Geometry.Manifold.Morse.Basic
 
 /-!
@@ -19,6 +17,9 @@ distribution function `μ(t) = |{u ≥ t}|`, the differential equation (1.3), in
 
 ## Main definitions
 
+* `Monotonicity.volumeMeasure`: the Riemannian volume, as the `n`-dimensional Hausdorff measure.
+* `Monotonicity.riemannianGradient`, `Monotonicity.laplacian`: the gradient and the Laplace–Beltrami
+  operator.
 * `Monotonicity.hypersurfaceMeasure`: the `(n - 1)`-dimensional Hausdorff measure of the Riemannian
   distance, normalized as in Euclidean space.
 * `Monotonicity.HasSmoothBoundary`: open sets with smooth boundary.
@@ -27,11 +28,15 @@ distribution function `μ(t) = |{u ≥ t}|`, the differential equation (1.3), in
 * `Monotonicity.superlevelVolume`: the distribution function.
 * `Monotonicity.IsODESolution`: the solutions of (1.3).
 * `Monotonicity.extIntegral`: the integral of a real function, with values in `[-∞, ∞]`.
+
+The volume and the Laplacian are defined with notions of Mathlib only, so that the statements can be
+read without other libraries. `Monotonicity.Geometry.Bridge` proves that they are the Riemannian
+volume and the Laplace–Beltrami operator of Tau Ceti, which are used in the proofs.
 -/
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle TauCeti
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity
@@ -44,6 +49,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℝ E H)
   (M : Type*) [TopologicalSpace M] [ChartedSpace H M]
 
+/-- **The Riemannian volume** of a manifold of dimension `n`: the `n`-dimensional Hausdorff measure
+of the Riemannian distance, normalized as in Euclidean space. -/
+noncomputable def volumeMeasure [IsManifold I 1 M] [T3Space M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+    [MeasurableSpace M] [BorelSpace M] : Measure M :=
+  letI : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
+  μHE[finrank ℝ E]
+
 /-- The `(n - 1)`-dimensional Hausdorff measure on a Riemannian manifold of dimension `n`, for the
 Riemannian distance. It is normalized as in Euclidean space: on a smooth hypersurface it is the
 Riemannian area. For `n = 1` it is the counting measure, and for `n = 2` the length. -/
@@ -55,6 +69,24 @@ noncomputable def hypersurfaceMeasure [IsManifold I 1 M] [T3Space M]
   μHE[finrank ℝ E - 1]
 
 variable {M}
+
+/-- **The gradient** of `u` at `x`: the tangent vector `∇u` with `⟪∇u, v⟫ = du(v)` for all `v`. -/
+noncomputable def riemannianGradient [IsManifold I 1 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    (u : M → ℝ) (x : M) : TangentSpace I x :=
+  letI : FiniteDimensional ℝ (TangentSpace I x) :=
+    VectorBundle.finiteDimensional ℝ E (TangentSpace I) x
+  letI := FiniteDimensional.completeSpace ℝ (TangentSpace I x)
+  (InnerProductSpace.toDual ℝ (TangentSpace I x)).symm (mvfderiv I u x)
+
+/-- **The Laplace–Beltrami operator** `Δu = div ∇u`: the trace of the Levi-Civita covariant
+derivative of the gradient of `u`. -/
+noncomputable def laplacian [IsManifold I 2 M]
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+    [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
+    (u : M → ℝ) (x : M) : ℝ :=
+  LinearMap.trace ℝ (TangentSpace I x)
+    (CovariantDerivative.leviCivitaConnection I M (riemannianGradient I u) x).toLinearMap
 
 /-- The open set `A` has smooth boundary: near every point `p` of its boundary, `A` is the set where
 `ρ < 0`, for a smooth function `ρ` with `ρ(p) = 0` and `dρ(p) ≠ 0`. -/
@@ -69,16 +101,16 @@ variable (M) in
 /-- **The isoperimetric inequality (1.1).** The function `H` is positive and of class `C¹` on
 `(0, |M|)`, it is `0` at `|M|` if `|M|` is finite, and `|∂A|² ≥ H(|A|)` for the open sets `A` with
 compact closure and smooth boundary, `0 < |A| < |M|`. -/
-structure IsoperimetricInequality [IsManifold I 1 M] [T3Space M] [LindelofSpace M]
+structure IsoperimetricInequality [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     [MeasurableSpace M] [BorelSpace M] (h : ℝ → ℝ) : Prop where
-  contDiffOn : ContDiffOn ℝ 1 h (massInterval (riemannianVolume I M univ))
-  pos : ∀ x ∈ massInterval (riemannianVolume I M univ), 0 < h x
-  eq_zero : riemannianVolume I M univ ≠ ⊤ → h (riemannianVolume I M univ).toReal = 0
+  contDiffOn : ContDiffOn ℝ 1 h (massInterval (volumeMeasure I M univ))
+  pos : ∀ x ∈ massInterval (volumeMeasure I M univ), 0 < h x
+  eq_zero : volumeMeasure I M univ ≠ ⊤ → h (volumeMeasure I M univ).toReal = 0
   le_sq : ∀ A : Set M, IsOpen A → IsCompact (closure A) → HasSmoothBoundary I A →
-    (riemannianVolume I M A).toReal ∈ massInterval (riemannianVolume I M univ) →
-    ENNReal.ofReal (h (riemannianVolume I M A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2
+    (volumeMeasure I M A).toReal ∈ massInterval (volumeMeasure I M univ) →
+    ENNReal.ofReal (h (volumeMeasure I M A).toReal) ≤ hypersurfaceMeasure I M (frontier A) ^ 2
 
 /-- **The assumptions on `u`**, on an open set `U` and above a level `τ ∈ [-∞, ∞]`: `u` is of class
 `C²` on `U`, the sets `{x ∈ U | u(x) ≥ t}` are compact for `t > τ`, and `Δu ≥ -c` where `u > τ`.
@@ -91,7 +123,7 @@ structure IsSuperlevelAdmissible [IsManifold I 2 M]
   isOpen : IsOpen U
   contMDiffOn : ContMDiffOn I 𝓘(ℝ) 2 u U
   isCompact : ∀ t : ℝ, τ < t → IsCompact {x ∈ U | t ≤ u x}
-  le_laplaceBeltrami : ∀ x ∈ U, τ < u x → -c ≤ laplaceBeltrami I u x
+  le_laplacian : ∀ x ∈ U, τ < u x → -c ≤ laplacian I u x
 
 /-- `u` is a Morse function on `U`: its critical points in `U` are nondegenerate. The function is
 only of class `C²`, as in the paper. -/
@@ -99,13 +131,18 @@ def IsMorseC2On (u : M → ℝ) (U : Set M) : Prop :=
   ∀ x ∈ U, mfderiv I 𝓘(ℝ) u x = 0 → IsManifoldNondegenerateCriticalPoint I u x
 
 /-- **The distribution function** `μ(t) = |{x ∈ U | u(x) ≥ t}|`. -/
-noncomputable def superlevelVolume [IsManifold I 1 M] [T2Space M] [LindelofSpace M]
+noncomputable def superlevelVolume [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
     [MeasurableSpace M] [BorelSpace M] (u : M → ℝ) (U : Set M) (t : ℝ) : ℝ :=
-  (riemannianVolume I M {x ∈ U | t ≤ u x}).toReal
+  (volumeMeasure I M {x ∈ U | t ≤ u x}).toReal
 
 end Manifold
+
+/-- The standard metric of the plane is continuous. -/
+theorem isContinuousRiemannianBundle_complex :
+    IsContinuousRiemannianBundle ℂ (fun z : ℂ ↦ TangentSpace 𝓘(ℝ, ℂ) z) :=
+  instIsContinuousRiemannianBundle (riemannianMetricVectorSpace ℂ).toContinuousRiemannianMetric
 
 /-! ### The differential equation (1.3) -/
 

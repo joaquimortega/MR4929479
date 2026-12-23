@@ -18,7 +18,7 @@ and Theorem 1.3 in this form.
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity

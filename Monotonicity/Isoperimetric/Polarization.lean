@@ -17,7 +17,7 @@ plane have these reflections.
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity

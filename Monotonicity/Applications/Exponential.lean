@@ -16,7 +16,7 @@ distribution function `ν`. This file states Theorems 1.3 and 5.1 in terms of `e
 
 @[expose] public section
 
-open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
+open MeasureTheory Module Set Filter Bundle
 open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity
