@@ -71,4 +71,4 @@ Here `G>0` on `(0,b]`, so `g>0` on `(0,b)`, `G` is strictly increasing, `G(x) �
 - The kernel is `k = F'·g(F)` with `g` the right derivative of `G`. Since `G > 0`, `g > 0` on `(0,b)` and `G = ∫_0 g` follows from FTC on compact subintervals and monotone convergence.
 - The layer cake for `∫_Ω G(F(u))` and for `profileIntegral` is one lemma (`lintegral_comp_eq_kernel`), applied to `m.restrict Ω` and to `ν⁻¹` on `massInterval a`.
 - Theorem 1.3 is used as `∫kμ ≤ ∫kν` (`kernel_mu_le_nu`): the right side of (1.6) is `∫G(F(ν⁻¹))`, by `extIntegral_eq_of_measure_eq` applied to `ν⁻¹`.
-- The private lemmas of `Crossing` on `F` (positivity, image of `Iic`) are proved again here.
+- The lemmas on `F` and on the kernel (`posKernel`, `rderiv`) are those of `Crossing`.
