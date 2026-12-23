@@ -35,6 +35,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
+/-- The gradient of the statements is the gradient of Tau Ceti. -/
 theorem riemannianGradient_eq_mgradient [IsManifold I 1 M] (u : M → ℝ) :
     riemannianGradient I u = mgradient I u := by
   funext x
@@ -45,11 +46,13 @@ theorem riemannianGradient_eq_mgradient [IsManifold I 1 M] (u : M → ℝ) :
   let := FiniteDimensional.completeSpace ℝ (TangentSpace I x)
   exact InnerProductSpace.toDual_symm_apply
 
+/-- The Laplacian of the statements is the Laplace–Beltrami operator of Tau Ceti. -/
 theorem laplacian_eq_laplaceBeltrami [IsManifold I 2 M]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] (u : M → ℝ) (x : M) :
     laplacian I u x = laplaceBeltrami I u x := by
   rw [laplaceBeltrami_def, divergence_def, laplacian, riemannianGradient_eq_mgradient]
 
+/-- The bound `Δu ≥ -c` of an admissible function, for the Laplace–Beltrami operator of Tau Ceti. -/
 theorem IsSuperlevelAdmissible.le_laplaceBeltrami [IsManifold I 2 M]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)] {u : M → ℝ} {U : Set M}
     {τ : EReal} {c : ℝ} (hu : IsSuperlevelAdmissible I u U τ c) :
@@ -68,16 +71,20 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [MeasurableSpace M] [BorelSpace M]
 
+/-- The volume of the statements is the Riemannian volume of Tau Ceti. -/
 theorem volumeMeasure_eq_riemannianVolume : volumeMeasure I M = riemannianVolume I M :=
   (riemannianVolume_eq_euclideanHausdorffMeasure I M).symm
 
+/-- The distribution function in terms of the Riemannian volume of Tau Ceti. -/
 theorem superlevelVolume_eq (u : M → ℝ) (U : Set M) (t : ℝ) :
     superlevelVolume I u U t = (riemannianVolume I M {x ∈ U | t ≤ u x}).toReal := by
   rw [superlevelVolume, volumeMeasure_eq_riemannianVolume]
 
+/-- The volume is finite on compact sets. -/
 instance : IsLocallyFiniteMeasure (volumeMeasure I M) :=
   volumeMeasure_eq_riemannianVolume I M ▸ inferInstance
 
+/-- Nonempty open sets have positive volume. -/
 instance : (volumeMeasure I M).IsOpenPosMeasure :=
   volumeMeasure_eq_riemannianVolume I M ▸ inferInstance
 

@@ -107,6 +107,28 @@ private theorem chartFlux_mgradient (p : M) (f : M → ℝ) {z : E}
   rw [bs.chartFlux_apply_of_mem _ k hz, hcoeff, Finset.mul_sum]
   exact Finset.sum_congr rfl fun j _ ↦ (mul_assoc _ _ _).symm
 
+omit [FiniteDimensional ℝ E] [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
+/-- The expression in the chart at `p` of a function of class `C²` is of class `C²`. -/
+private theorem contDiffAt_comp_extChartAt_symm (p : M) {x : E} (hx : x ∈ (extChartAt I p).target)
+    {f : M → ℝ} (hf : ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x)) :
+    ContDiffAt ℝ 2 (f ∘ (extChartAt I p).symm) x :=
+  (hf.comp x (((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt
+    ((isOpen_extChartAt_target p).mem_nhds hx)).of_le
+      (WithTop.coe_le_coe.2 le_top))).contDiffAt
+
+omit [FiniteDimensional ℝ E] [RiemannianBundle fun x : M ↦ TangentSpace I x]
+  [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
+/-- The first derivatives of a function of class `C²`, read in the chart at `p`, are
+differentiable. -/
+private theorem differentiableAt_fderiv_comp_extChartAt_symm (p : M) {x : E}
+    (hx : x ∈ (extChartAt I p).target) {f : M → ℝ}
+    (hf : ContMDiffAt I 𝓘(ℝ) 2 f ((extChartAt I p).symm x)) (v : E) :
+    DifferentiableAt ℝ (fun z ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) z v) x :=
+  (((contDiffAt_comp_extChartAt_symm p hx hf).fderiv_right (m := 1)
+    (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero).clm_apply
+      (differentiableAt_const _)
+
 /-- The Laplacian in divergence form in the chart at `p`: `∑ ∂_k (√|g| g^{kj} ∂_j F) = √|g| Δ f`,
 where `F = f ∘ φ⁻¹`. -/
 private theorem sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix (p : M) {x : E}
@@ -117,7 +139,6 @@ private theorem sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix (p : M) {x 
         fderiv ℝ (f ∘ (extChartAt I p).symm) z (finBasis ℝ E j)) x (finBasis ℝ E k) =
       chartVolumeDensity (I := I) p ((extChartAt I p).symm x) *
         laplaceBeltrami I f ((extChartAt I p).symm x) := by
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   have : IsManifold I (1 + 1) M := by rw [one_add_one_eq_two]; infer_instance
   have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
     simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
@@ -128,12 +149,8 @@ private theorem sum_fderiv_chartVolumeDensity_mul_chartInvGramMatrix (p : M) {x 
     fun k j z ↦ ρ (φ.symm z) * Riemannian.Tensor.chartInvGramMatrix (I := I) p (φ.symm z) k j
   set D : Fin (finrank ℝ E) → E → ℝ := fun j z ↦ fderiv ℝ (f ∘ φ.symm) z (bs j)
   have hopen : IsOpen φ.target := isOpen_extChartAt_target p
-  have hsymm : ContMDiffAt 𝓘(ℝ, E) I 2 φ.symm x :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt (hopen.mem_nhds hx)).of_le h2
-  have hF2 : ContDiffAt ℝ 2 (f ∘ φ.symm) x := (hf.comp x hsymm).contDiffAt
   have hDd (j) : DifferentiableAt ℝ (D j) x :=
-    ((hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt
-      one_ne_zero).clm_apply (differentiableAt_const _)
+    differentiableAt_fderiv_comp_extChartAt_symm p hx hf _
   have hAd (k j) : DifferentiableAt ℝ (A k j) x :=
     ((contDiffOn_chartVolumeDensity_mul_chartInvGramMatrix (I := I) p k j).differentiableOn
       (by simp)).differentiableAt (hopen.mem_nhds hx)
@@ -161,7 +178,6 @@ private theorem exists_laplaceBeltrami_chart (p : M) :
             fderiv ℝ (fun y ↦ fderiv ℝ (f ∘ (extChartAt I p).symm) y (finBasis ℝ E j)) x
               (finBasis ℝ E i) +
           ∑ j, b x j * fderiv ℝ (f ∘ (extChartAt I p).symm) x (finBasis ℝ E j) := by
-  have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
   have : IsManifold I (((⊤ : ℕ∞) : ℕ∞ω) + 1) M := by
     simpa using (inferInstance : IsManifold I ((⊤ : ℕ∞) : ℕ∞ω) M)
   set φ := extChartAt I p
@@ -184,12 +200,8 @@ private theorem exists_laplaceBeltrami_chart (p : M) :
       exact (hA k j).continuousOn_fderiv_of_isOpen hopen (WithTop.coe_le_coe.2 le_top)
   · intro x hx f hf
     set D : Fin (finrank ℝ E) → E → ℝ := fun j z ↦ fderiv ℝ (f ∘ φ.symm) z (bs j)
-    have hsymm : ContMDiffAt 𝓘(ℝ, E) I 2 φ.symm x :=
-      ((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt (hopen.mem_nhds hx)).of_le h2
-    have hF2 : ContDiffAt ℝ 2 (f ∘ φ.symm) x := (hf.comp x hsymm).contDiffAt
     have hDd (j) : DifferentiableAt ℝ (D j) x :=
-      ((hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt
-        one_ne_zero).clm_apply (differentiableAt_const _)
+      differentiableAt_fderiv_comp_extChartAt_symm p hx hf _
     have hAd (k j) : DifferentiableAt ℝ (A k j) x :=
       ((hA k j).differentiableOn (by simp)).differentiableAt (hopen.mem_nhds hx)
     have hterm (k j) : fderiv ℝ (fun z ↦ A k j z * D j z) x (bs k) =
@@ -240,11 +252,7 @@ private theorem exists_abs_laplaceBeltrami_le (p : M) {K : Set E} (hK : IsCompac
     fun z hz f hf r h1 h2 ↦ ?_⟩
   set F := f ∘ (extChartAt I p).symm
   have : 0 ≤ r := (norm_nonneg _).trans h1
-  have hsymm : ContMDiffAt 𝓘(ℝ, E) I 2 (extChartAt I p).symm z :=
-    ((contMDiffOn_extChartAt_symm (n := ∞) p).contMDiffAt
-      ((isOpen_extChartAt_target p).mem_nhds (hKp hz))).of_le
-      (WithTop.coe_le_coe.2 le_top)
-  have hF2 : ContDiffAt ℝ 2 F z := (hf.comp z hsymm).contDiffAt
+  have hF2 : ContDiffAt ℝ 2 F z := contDiffAt_comp_extChartAt_symm p (hKp hz) hf
   have hD : DifferentiableAt ℝ (fderiv ℝ F) z :=
     (hF2.fderiv_right (m := 1) (by rw [one_add_one_eq_two])).differentiableAt one_ne_zero
   have hfst (j) : |fderiv ℝ F z (bs j)| ≤ r * ‖bs j‖ := by

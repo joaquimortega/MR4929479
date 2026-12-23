@@ -10,14 +10,18 @@ public import Monotonicity.Geometry.Coarea
 public import TauCeti.Geometry.Manifold.Riemannian.DivergenceTheorem.Basic
 import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.Riemannian.Gradient.ChainRule
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
 
 /-!
 # Theorem 1.1 for smooth Morse functions
 
-The proof of Section 2 of the paper: the coarea formula, the Cauchy-Schwarz inequality on the level
-sets, the Gauss-Green theorem and the isoperimetric inequality. The critical points of a Morse
-function are isolated, so Sard's theorem is not needed.
+The proof of Section 2 of the paper for smooth Morse functions: the coarea formula, the
+Cauchy-Schwarz inequality on the level sets, Green's identity and the isoperimetric inequality.
+The absolute continuity of the distribution function is proved for Morse functions of class `C²`.
+
+Deviations from the paper. The critical points of a Morse function are isolated, so Sard's theorem
+is not needed. The inequality `∫_{u = t} |∇u| dℋ ≤ c μ(t)` is not obtained from the Gauss-Green
+theorem on the superlevel sets: Green's identity is tested with functions `φ(u)`.
 -/
 
 @[expose] public section
@@ -68,10 +72,12 @@ private noncomputable def levelInv (u : M → ℝ) (U : Set M) (r : ℝ) : ℝ�
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M]
   [BorelSpace M] [Nontrivial E]
   [IsContMDiffRiemannianBundle I ∞ E fun x : M ↦ TangentSpace I x] in
+/-- The regular points of `u` in `U` are points of `U`. -/
 private lemma regularSet_subset : regularSet I u U ⊆ U := fun _ hx ↦ hx.1
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M]
   [BorelSpace M] [Nontrivial E] in
+/-- The length `|∇u|` of the gradient of a `C²` function is continuous on `U`. -/
 private lemma continuousOn_norm_mgradient (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     ContinuousOn (fun x ↦ ‖mgradient I u x‖) U := by
   intro x hx
@@ -86,6 +92,7 @@ private lemma continuousOn_norm_mgradient (hUo : IsOpen U) (hu : ContMDiffOn I �
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [MeasurableSpace M]
   [BorelSpace M] [Nontrivial E] in
+/-- The set of points of `U` with `∇u ≠ 0` is open. -/
 private lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     IsOpen (regularSet I u U) := by
   have h : regularSet I u U = U ∩ (fun x ↦ ‖mgradient I u x‖) ⁻¹' Ioi 0 := by
@@ -94,6 +101,7 @@ private lemma isOpen_regularSet (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2
   exact (continuousOn_norm_mgradient hUo hu).isOpen_inter_preimage hUo isOpen_Ioi
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [Nontrivial E] in
+/-- `|∇u|`, extended by `0` outside the regular set, is measurable. -/
 private lemma measurable_indicator_enorm_mgradient (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     Measurable ((regularSet I u U).indicator fun x ↦ ‖mgradient I u x‖ₑ) := by
@@ -106,29 +114,15 @@ private lemma measurable_indicator_enorm_mgradient (hUo : IsOpen U)
   exact h.measurable_piecewise continuousOn_const hV.measurableSet
 
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [Nontrivial E] in
+/-- `u`, extended by `0` outside the regular set, is measurable. -/
 private lemma measurable_indicator_self (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     Measurable ((regularSet I u U).indicator u) := by
   classical
   exact (hu.continuousOn.mono regularSet_subset).measurable_piecewise continuousOn_const
     (isOpen_regularSet hUo hu).measurableSet
 
-omit [Nontrivial E] in
-private lemma aemeasurable_levelInv (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
-    AEMeasurable (levelInv I u U) volume := by
-  have hV := isOpen_regularSet hUo hu
-  have h := aemeasurable_lintegral_level (I := I) (u := u) hV
-    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2)
-    (measurable_indicator_enorm_mgradient hUo hu).inv
-  refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
-  · have : regularSet I u U ∩ u ⁻¹' {r} =
-        regularSet I u U ∩ (regularSet I u U).indicator u ⁻¹' {r} := by
-      ext x
-      constructor <;> rintro ⟨hx, h⟩ <;> exact ⟨hx, by simpa [indicator_of_mem hx] using h⟩
-    rw [this]
-    exact hV.measurableSet.inter (measurable_indicator_self hUo hu (measurableSet_singleton r))
-  · simp [indicator_of_mem hx.1]
-
 omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M] [Nontrivial E] in
+/-- The regular points where `u` takes values in a measurable set form a measurable set. -/
 private lemma measurableSet_regularSet_inter_preimage (hUo : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) {s : Set ℝ} (hs : MeasurableSet s) :
     MeasurableSet (regularSet I u U ∩ u ⁻¹' s) := by
@@ -139,6 +133,20 @@ private lemma measurableSet_regularSet_inter_preimage (hUo : IsOpen U)
   rw [this]
   exact (isOpen_regularSet hUo hu).measurableSet.inter (measurable_indicator_self hUo hu hs)
 
+omit [Nontrivial E] in
+/-- `r ↦ ∫_{u = r} |∇u|⁻¹ dℋ` is a.e.-measurable. -/
+private lemma aemeasurable_levelInv (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
+    AEMeasurable (levelInv I u U) volume := by
+  have hV := isOpen_regularSet hUo hu
+  have h := aemeasurable_lintegral_level (I := I) (u := u) hV
+    ((hu.mono regularSet_subset).of_le one_le_two) (fun x hx ↦ hx.2)
+    (measurable_indicator_enorm_mgradient hUo hu).inv
+  refine h.congr (Eventually.of_forall fun r ↦ setLIntegral_congr_fun ?_ fun x hx ↦ ?_)
+  · exact measurableSet_regularSet_inter_preimage hUo hu (measurableSet_singleton r)
+  · simp [indicator_of_mem hx.1]
+
+omit [I.Boundaryless] [T3Space M] in
+/-- The critical points of a Morse function have volume `0`. -/
 private lemma volume_diff_regularSet (hm : IsMorseC2On I u U) :
     riemannianVolume I M (U \ regularSet I u U) = 0 := by
   have hc : (U \ regularSet I u U).Countable := by
@@ -146,11 +154,7 @@ private lemma volume_diff_regularSet (hm : IsMorseC2On I u U) :
     refine ⟨hx.1, ?_⟩
     have h : mgradient I u x = 0 := not_not.1 fun h ↦ hx.2 ⟨hx.1, h⟩
     exact mgradient_eq_zero_iff.1 h
-  let : EMetricSpace M := EMetricSpace.ofRiemannianMetric I M
-  rw [riemannianVolume_eq_euclideanHausdorffMeasure I M]
-  have : NullSingletonClass (μH[(finrank ℝ E : ℝ)] : Measure M) :=
-    Measure.nullSingletonClass_hausdorff M (by exact_mod_cast finrank_pos)
-  rw [Measure.euclideanHausdorffMeasure_def, smul_apply, hc.measure_zero, smul_zero]
+  exact hc.measure_zero _
 
 /-- The volume of a slice `{s ≤ u < t}` is the integral of `∫ |∇u|⁻¹ dℋ` on `[s, t)`. -/
 private lemma volume_slice (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U)
@@ -306,6 +310,7 @@ private noncomputable def levelGrad (u : M → ℝ) (U : Set M) (r : ℝ) : ℝ�
   ∫⁻ x in regularSet I u U ∩ u ⁻¹' {r}, ‖mgradient I u x‖ₑ ∂hypersurfaceMeasure I M
 
 omit [Nontrivial E] in
+/-- `r ↦ ∫_{u = r} |∇u| dℋ` is a.e.-measurable. -/
 private lemma aemeasurable_levelGrad (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U) :
     AEMeasurable (levelGrad I u U) volume := by
   have hV := isOpen_regularSet (I := I) hUo hu
@@ -363,7 +368,7 @@ omit [I.Boundaryless] [RiemannianBundle fun x : M ↦ TangentSpace I x]
   [BorelSpace M] [Nontrivial E] in
 /-- A function of class `C²` on `U` is, near a compact set `K ⊆ U`, equal to a function of class
 `C²` on the whole manifold. -/
-private lemma exists_contMDiff_eventuallyEq (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U)
+lemma exists_contMDiff_eventuallyEq (hUo : IsOpen U) (hu : ContMDiffOn I 𝓘(ℝ) 2 u U)
     {K : Set M} (hK : IsCompact K) (hKU : K ⊆ U) :
     ∃ g : M → ℝ, ContMDiff I 𝓘(ℝ) 2 g ∧ ∀ x ∈ K, g =ᶠ[𝓝 x] u := by
   have : LocallyCompactSpace M := Manifold.locallyCompact_of_finiteDimensional I

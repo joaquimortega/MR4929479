@@ -11,7 +11,13 @@ public import Monotonicity.Rearrangement
 /-!
 # The main theorems
 
-Theorems 1.1, 1.2, 1.3 and 5.1 of the paper, with Remarks 1.4 and 2.1.
+Theorems 1.1, 1.2, 1.3 and 5.1 of the paper, with Remarks 1.4 and 2.1. Theorems 1.1 and 1.2 follow
+from `Monotonicity.Distribution`. They give that the distribution function crosses a solution of
+(1.3) at most once, and Theorems 1.3 and 5.1 follow from the results on such crossings in
+`Monotonicity.Crossing` and `Monotonicity.Rearrangement`.
+
+Deviations from the paper: if `M` is compact, Theorem 1.2 asks for dimension at least `2`, and in
+Theorem 1.3 the solution `μ₀` takes values less than `|M|`.
 -/
 
 @[expose] public section
@@ -83,8 +89,6 @@ theorem IsSuperlevelAdmissible.singleCrossing (hiso : IsoperimetricInequality I 
         (hiso.intervalIntegrable_div hνt htm) (hiso.intervalIntegrable_div htm hV)
       have h6 := intervalIntegral.integral_add_adjacent_intervals
         (hiso.intervalIntegrable_div hνt hV) (hiso.intervalIntegrable_div hV hνs)
-      have := intervalIntegral.integral_add_adjacent_intervals
-        (hiso.intervalIntegrable_div hνt htm) (hiso.intervalIntegrable_div htm hνs)
       linarith
     · -- `{u ≥ s}` has full measure
       have hsle : volumeMeasure I M univ ≤ volumeMeasure I M {x ∈ U | s ≤ u x} := by

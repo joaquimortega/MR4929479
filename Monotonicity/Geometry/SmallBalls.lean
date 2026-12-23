@@ -8,7 +8,6 @@ module
 public import Monotonicity.Geometry.Bridge
 public import Monotonicity.Geometry.Hausdorff
 import TauCeti.Geometry.Euclidean.Volume.Sphere
-import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # The function `H` near the total volume of a compact manifold
@@ -242,16 +241,15 @@ private lemma exists_small_balls [CompactSpace M] [Nonempty M] (hdim : 2 ≤ fin
   set w := volume (Metric.ball (0 : EuclideanSpace ℝ (Fin n)) 1)
   have hw0 : 0 < w.toReal := ENNReal.toReal_pos (Metric.measure_ball_pos _ _ one_pos).ne'
     measure_ball_lt_top.ne
-  have hvol : volumeMeasure I M = μHE[n] := rfl
-  have : IsFiniteMeasure (μHE[n] : Measure M) := hvol ▸ inferInstance
+  -- `volumeMeasure I M` is `μHE[n]` by definition
+  have : IsFiniteMeasure (μHE[n] : Measure M) :=
+    inferInstanceAs (IsFiniteMeasure (volumeMeasure I M))
   have hbounds : ∀ ρ, 0 ≤ ρ → ρ ≤ R → (volumeMeasure I M (B ρ)).toReal ≤
       2 ^ n * w.toReal * ρ ^ n ∧ w.toReal * ρ ^ n ≤ 2 ^ n * (volumeMeasure I M (B ρ)).toReal :=
-    fun ρ h0 hρ ↦ hvol ▸ measure_image_symm_closedBall_bounds φ hL hLs h0 (hsub ρ hρ)
+    fun ρ h0 hρ ↦ measure_image_symm_closedBall_bounds φ hL hLs h0 (hsub ρ hρ)
   set f : ℝ → ℝ := fun ρ ↦ (volumeMeasure I M (B ρ)).toReal
-  have hcont : ∀ ρ₀ < R, ContinuousAt f ρ₀ := fun ρ₀ hρ₀ ↦ by
-    have h := continuousAt_measure_image_symm_closedBall (n := n) φ (by omega) hLs
-      (hsub R le_rfl) hρ₀
-    rwa [← hvol] at h
+  have hcont : ∀ ρ₀ < R, ContinuousAt f ρ₀ := fun ρ₀ hρ₀ ↦
+    continuousAt_measure_image_symm_closedBall (n := n) φ (by omega) hLs (hsub R le_rfl) hρ₀
   -- conclusion
   set C₁ : ℝ := 2 ^ (n - 1) * (n * w.toReal)
   have : 0 < C₁ := by

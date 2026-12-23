@@ -15,7 +15,8 @@ import TauCeti.Analysis.InnerProductSpace.NormDet.Basic
 # The coarea formula on a Riemannian manifold
 
 The coarea formula for a real function of class `C¹` without critical points, from the Euclidean one
-in frozen charts.
+in frozen charts: on countably many disjoint pieces the two sides are compared up to powers of the
+Lipschitz constant `r` of the charts, and `r` tends to `1`.
 -/
 
 @[expose] public section
@@ -133,7 +134,7 @@ private lemma lintegral_chart_estimates {X : Type*} [EMetricSpace X] [Measurable
 
 /-- The estimates on one piece of a frozen chart: the level integrals are compared with an
 a.e.-measurable function `G` given by the Euclidean coarea formula in the chart. -/
-private lemma exists_approx_piece [Nontrivial E] {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+private lemma exists_approx_piece {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) {r : NNReal} {B : Set M} (hB : MeasurableSet B) (hBU : B ⊆ U)
     (φ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin (finrank ℝ E))))
@@ -222,7 +223,7 @@ private lemma exists_approx_piece [Nontrivial E] {u : M → ℝ} {U : Set M} (hU
 
 /-- The estimates on the whole of `U`: countably many frozen charts with constant `r` and disjoint
 pieces. -/
-private lemma exists_approx [Nontrivial E] {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+private lemma exists_approx {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) {r : NNReal} (hr : 1 < r) :
     ∃ G : ℝ → ℝ≥0∞, AEMeasurable G ∧
@@ -282,16 +283,6 @@ private lemma exists_approx [Nontrivial E] {u : M → ℝ} {U : Set M} (hU : IsO
   · rw [hvol, lintegral_tsum hGm, ← ENNReal.tsum_mul_left]
     exact tsum_le_tsum h4
 
-omit [I.Boundaryless] [T3Space M] [SecondCountableTopology M]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- If the model space is trivial, there are no noncritical points. -/
-private lemma eq_empty_of_subsingleton [Subsingleton E] {u : M → ℝ} {U : Set M}
-    (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) : U = ∅ :=
-  eq_empty_of_forall_notMem fun x hx ↦
-    have : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
-    hcrit x hx (Subsingleton.elim _ _)
-
 /-- The constants `1 + 1 / (k + 1)` used to pass to the limit. -/
 private lemma tendsto_one_add_pow (m : ℕ) :
     Tendsto (fun k : ℕ ↦ (((1 + (k + 1 : NNReal)⁻¹ : NNReal)) : ℝ≥0∞) ^ m) atTop (𝓝 1) := by
@@ -313,8 +304,6 @@ theorem aemeasurable_lintegral_level {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     AEMeasurable (fun t : ℝ ↦ ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M) volume := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · simp [eq_empty_of_subsingleton hcrit, aemeasurable_const]
   have hr : ∀ k : ℕ, 1 < (1 + (k + 1 : NNReal)⁻¹ : NNReal) := fun k ↦
     lt_add_of_pos_right _ (by positivity)
   choose G hGm h1 h2 _ _ using fun k ↦ exists_approx hU hu hcrit hf (hr k)
@@ -336,8 +325,6 @@ theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpe
     (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
       ∫⁻ t : ℝ, ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M := by
-  rcases subsingleton_or_nontrivial E with hE | hE
-  · simp [eq_empty_of_subsingleton hcrit]
   set n := finrank ℝ E
   have hr : ∀ k : ℕ, 1 < (1 + (k + 1 : NNReal)⁻¹ : NNReal) := fun k ↦
     lt_add_of_pos_right _ (by positivity)

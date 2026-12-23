@@ -9,16 +9,25 @@ public import Monotonicity.ODE
 public import Monotonicity.Geometry.Morse
 public import Monotonicity.Geometry.SmallBalls
 public import Monotonicity.Geometry.LaplacianContinuity
-public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 public import TauCeti.Geometry.Manifold.Morse.Generic.Basic
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Smoothing
 
 /-!
 # Theorems 1.1 and 1.2
 
-Theorem 1.2 for functions of class `C²`, by approximation with smooth Morse functions as in the
-Appendix of the paper, and Theorem 1.1 for Morse functions of class `C²`. The versions on an open
-set and above a level contain Remark 2.1.
+Theorem 1.2 and the differential inequality of Theorem 1.1, for functions of class `C²` on an open
+set and above a level (which contains Remark 2.1). The absolute continuity of Theorem 1.1, for
+Morse functions, is in `Monotonicity.Geometry.Morse`.
+
+Theorem 1.2 is first proved in the form `(t - s) / c ≤ ∫_{μ(t)}^{μ(s)} y / H(y) dy`, by
+approximating `u` with smooth Morse functions as in the Appendix of the paper (the Laplacian is
+controlled by `Monotonicity.Geometry.LaplacianContinuity`). The solution of (1.3) is then given by
+`Monotonicity.ODE`.
+
+Deviations from the paper. The inequality `μ' ≤ -H(μ) / (c μ)` holds almost everywhere for every
+function of class `C²`, Morse or not: `μ` is monotone, hence differentiable almost everywhere, and
+one differentiates the integral form. On a compact manifold the existence of the solution asks for
+dimension at least `2`.
 -/
 
 @[expose] public section
@@ -42,13 +51,16 @@ variable [Nontrivial E] {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ} {h : 
 
 /-! ### The interval of the masses and the integral of `y / H(y)` -/
 
+/-- The interval `(0, V)` is open. -/
 private theorem isOpen_massInterval (V : ℝ≥0∞) : IsOpen (massInterval V) :=
   isOpen_Ioi.inter (isOpen_Iio.preimage ENNReal.continuous_ofReal)
 
+/-- The interval `(0, V)` is order connected. -/
 private theorem ordConnected_massInterval (V : ℝ≥0∞) : (massInterval V).OrdConnected :=
   ⟨fun _ hx _ hz _ hy ↦ ⟨hx.1.trans_le hy.1, (ENNReal.ofReal_le_ofReal hy.2).trans_lt hz.2⟩⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
+/-- `y / H(y)` is continuous on `(0, |M|)`. -/
 private theorem continuousOn_div_h (hiso : IsoperimetricInequality I M h) :
     ContinuousOn (fun y ↦ y / h y) (massInterval (volumeMeasure I M univ)) :=
   continuousOn_id.div hiso.contDiffOn.continuousOn fun y hy ↦ (hiso.pos y hy).ne'
@@ -74,6 +86,8 @@ theorem IsoperimetricInequality.integral_div_nonneg (hiso : IsoperimetricInequal
   exact (div_pos hz'.1 (hiso.pos z hz')).le
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
+/-- The primitive of `y / H(y)` is strictly increasing on `(0, |M|)`: an inequality between its
+values gives one between the points. -/
 private theorem le_of_integral_div_h_le (hiso : IsoperimetricInequality I M h) {a x y : ℝ}
     (ha : a ∈ massInterval (volumeMeasure I M univ))
     (hx : x ∈ massInterval (volumeMeasure I M univ))
@@ -91,6 +105,7 @@ private theorem le_of_integral_div_h_le (hiso : IsoperimetricInequality I M h) {
   linarith
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
+/-- The derivative of the primitive of `y / H(y)` in `(0, |M|)`. -/
 private theorem hasDerivAt_integral_div_h (hiso : IsoperimetricInequality I M h) {a y : ℝ}
     (ha : a ∈ massInterval (volumeMeasure I M univ))
     (hy : y ∈ massInterval (volumeMeasure I M univ)) :
@@ -98,18 +113,6 @@ private theorem hasDerivAt_integral_div_h (hiso : IsoperimetricInequality I M h)
   intervalIntegral.integral_hasDerivAt_right (hiso.intervalIntegrable_div ha hy)
     ((continuousOn_div_h hiso).stronglyMeasurableAtFilter (isOpen_massInterval _) y hy)
     ((continuousOn_div_h hiso).continuousAt ((isOpen_massInterval _).mem_nhds hy))
-
-private theorem absolutelyContinuousOnInterval_comp {Φ f : ℝ → ℝ} {a b : ℝ} {K : NNReal}
-    {T : Set ℝ} (hΦ : LipschitzOnWith K Φ T) (hf : AbsolutelyContinuousOnInterval f a b)
-    (hfT : MapsTo f (uIcc a b) T) : AbsolutelyContinuousOnInterval (Φ ∘ f) a b := by
-  have h0 := Filter.Tendsto.const_mul (K : ℝ) hf
-  rw [mul_zero] at h0
-  refine squeeze_zero' (Eventually.of_forall fun _ ↦ Finset.sum_nonneg fun _ _ ↦ dist_nonneg)
-    ?_ h0
-  refine eventually_inf_principal.2 (Eventually.of_forall fun P hP ↦ ?_)
-  rw [Finset.mul_sum]
-  exact Finset.sum_le_sum fun i hi ↦
-    hΦ.dist_le_mul _ (hfT (hP.1 i hi).1) _ (hfT (hP.1 i hi).2)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [SecondCountableTopology M] [Nontrivial E] in
 /-- A solution of (1.3) reaches no value near `|M|` in finite time: the integral of `y / H(y)`
@@ -171,6 +174,8 @@ private theorem exists_le_integral_div_h_of_le {V a C δ : ℝ}
   linarith
 
 omit [Nontrivial E] in
+/-- On a compact manifold of dimension at least `2`, the integral of `y / H(y)` from a value `a`
+of `(0, |M|)` takes arbitrarily large values. -/
 private theorem exists_le_integral_div_h [CompactSpace M] (hiso : IsoperimetricInequality I M h)
     (hdim : 2 ≤ finrank ℝ E) (hV : volumeMeasure I M univ ≠ ⊤) {a : ℝ}
     (ha : a ∈ massInterval (volumeMeasure I M univ)) (K : ℝ) :
@@ -184,17 +189,20 @@ private theorem exists_le_integral_div_h [CompactSpace M] (hiso : IsoperimetricI
 /-! ### The distribution function -/
 
 omit [Nontrivial E] in
+/-- The superlevel sets above `τ` have finite volume. -/
 private theorem volume_superlevel_lt_top (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) : volumeMeasure I M {x ∈ U | t ≤ u x} < ⊤ :=
   (hu.isCompact t ht).measure_lt_top
 
 omit [Nontrivial E] in
+/-- The distribution function does not increase above `τ`. -/
 private theorem superlevelVolume_anti (hu : IsSuperlevelAdmissible I u U τ c) {s t : ℝ}
     (hs : τ < s) (hst : s ≤ t) : superlevelVolume I u U t ≤ superlevelVolume I u U s :=
   ENNReal.toReal_mono (volume_superlevel_lt_top hu hs).ne
     (measure_mono fun _ hx ↦ ⟨hx.1, hst.trans hx.2⟩)
 
 omit [Nontrivial E] in
+/-- `μ(t) > 0` if `u` takes values larger than `t`. -/
 private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hne : ∃ x ∈ U, t < u x) : 0 < superlevelVolume I u U t := by
   refine ENNReal.toReal_pos (ne_of_gt ?_) (volume_superlevel_lt_top hu ht).ne
@@ -204,6 +212,7 @@ private theorem superlevelVolume_pos (hu : IsSuperlevelAdmissible I u U τ c) {t
     (measure_mono fun x hx ↦ ⟨hx.1, le_of_lt (show t < u x from hx.2)⟩)
 
 omit [Nontrivial E] in
+/-- `μ(t)` is in `(0, |M|)` if it is positive and `{u ≥ t}` does not have full volume. -/
 private theorem superlevelVolume_mem_massInterval (hu : IsSuperlevelAdmissible I u U τ c) {t : ℝ}
     (ht : τ < t) (hpos : 0 < superlevelVolume I u U t)
     (hlt : volumeMeasure I M {x ∈ U | t ≤ u x} < volumeMeasure I M univ) :
@@ -220,29 +229,13 @@ theorem IsSuperlevelAdmissible.exists_isMorseC2On_near (hu : IsSuperlevelAdmissi
   have : LocallyCompactSpace H := I.locallyCompactSpace
   have : LocallyCompactSpace M := ChartedSpace.locallyCompactSpace H M
   have h2 : (2 : ℕ∞ω) ≤ ((⊤ : ℕ∞) : ℕ∞ω) := WithTop.coe_le_coe.2 le_top
-  -- the sets `K ⊆ W ⊆ L ⊆ interior L' ⊆ U`
+  -- the sets `{a ≤ u} ⊆ interior L ⊆ L ⊆ U`
   have hK := hu.isCompact a ha
   obtain ⟨L, hL, hKL, hLU⟩ := exists_compact_between hK hu.isOpen (sep_subset _ _)
-  obtain ⟨L', -, hLL', hL'U⟩ := exists_compact_between hL hu.isOpen hLU
   have hWU : interior L ⊆ U := interior_subset.trans hLU
   -- a global function of class `C²` which is equal to `u` near `L`
-  obtain ⟨χ, hχ0, hχ1, -⟩ := exists_contMDiffMap_zero_one_nhds_of_isClosed I
-    (isOpen_interior (s := L')).isClosed_compl hL.isClosed
-    (disjoint_compl_left_iff_subset.2 hLL')
-  have hχu : ContMDiff I 𝓘(ℝ) 2 fun x ↦ χ x * u x := by
-    intro x
-    by_cases hx : x ∈ interior L'
-    · exact ((χ.contMDiff x).of_le h2).mul
-        (hu.contMDiffOn.contMDiffAt (hu.isOpen.mem_nhds (hL'U (interior_subset hx))))
-    · refine (contMDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq ?_
-      filter_upwards [hχ0.filter_mono (nhds_le_nhdsSet hx)] with y hy
-      rw [hy, zero_mul]
-  set v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨_, hχu⟩
-  have hvu : ∀ x ∈ L, (v : M → ℝ) =ᶠ[𝓝 x] u := by
-    intro x hx
-    filter_upwards [hχ1.filter_mono (nhds_le_nhdsSet hx)] with y hy
-    change χ y * u y = u y
-    rw [hy, one_mul]
+  obtain ⟨v₀, hv₀, hvu⟩ := exists_contMDiff_eventuallyEq hu.isOpen hu.contMDiffOn hL hLU
+  set v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯ := ⟨v₀, hv₀⟩
   -- the neighbourhood of `v` given by the Laplacian, and a smooth Morse function in it
   set N : Set C^2⟮I, M; 𝓘(ℝ), ℝ⟯ :=
     {g | ∀ x ∈ L, |(g - v) x| < δ ∧ |laplaceBeltrami I (g - v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯) x| < δ}
@@ -269,7 +262,7 @@ theorem IsSuperlevelAdmissible.exists_isMorseC2On_near (hu : IsSuperlevelAdmissi
   have hest : ∀ x ∈ L, |g x - u x| < δ ∧ laplaceBeltrami I u x - δ < laplaceBeltrami I g x := by
     intro x hx
     obtain ⟨h1, h3⟩ := hgN' x hx
-    have hvx : v x = u x := (hvu x hx).eq_of_nhds
+    have hvx : v x = u x := (hvu x hx).self_of_nhds
     refine ⟨by rwa [← hvx], ?_⟩
     have h4 : laplaceBeltrami I (ι g - v : C^2⟮I, M; 𝓘(ℝ), ℝ⟯) x =
         laplaceBeltrami I g x - laplaceBeltrami I u x := by
@@ -352,8 +345,8 @@ private theorem IsSuperlevelAdmissible.sub_div_le_integral
     · exact (upp r har).trans
         (superlevelVolume_anti hu (haτ _ has) (by linarith [hr.1]))
   have hac : AbsolutelyContinuousOnInterval (Φ ∘ ν) (s + δ) (t - δ) :=
-    absolutelyContinuousOnInterval_comp hΦL
-      (hw.absolutelyContinuousOnInterval hwm hs' ht') hrange
+    hΦL.comp_absolutelyContinuousOnInterval hrange
+      (hw.absolutelyContinuousOnInterval hwm hs' ht')
   have hae : ∀ᵐ r : ℝ, r ∈ Ioo (s + δ) (t - δ) → deriv (Φ ∘ ν) r ≤ -(1 / (c + δ)) := by
     filter_upwards [hw.ae_deriv_le_of_contMDiffOn hiso (add_pos hc hδ) hws hwm] with r hr hrI
     have har : a + δ < r := by linarith [hrI.1]
