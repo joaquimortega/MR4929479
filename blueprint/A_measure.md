@@ -57,3 +57,11 @@ Here `G>0` on `(0,b]`, so `g>0` on `(0,b)`, `G` is strictly increasing, `G(x) �
 - `transfer`: divide by `k`; `aemeasurable` is `hv`. `ae_exp_le_one`: `measure_eq_zero` ⇒ `u<0` a.e.
 - `extIntegral_exp_le`, `eq_of_extIntegral_exp_eq`: Theorem 1.3 of A2 for `u`; `extIntegral_eq_of_measure_eq` for `u₀`.
 - `setLIntegral_exp_le`: A3 with `invFunOn ν (Iio 0) s = t` for `s=ν t`, so `G̃(F(ν⁻¹s)) = G(q s)`; superlevel sets: `ν⁻¹(a) ≤ u ⟺ q(a)=e^{pν⁻¹(a)} ≤ e^{pu}`.
+
+## Implementation notes (ODE, Crossing, Exponential)
+- `exists_isODESolution`: the frozen hypothesis `hst : s ≤ t` is not used (for `t < s` the interval `Icc s t` is empty and the statement holds too); it gives an unused-variable warning.
+- ODE `exists_isODESolution`: `Ψ = invFunOn Φ (Icc a' b')`; continuity from strict monotonicity and surjectivity onto a neighbourhood.
+- `Crossing` begins with the layer-cake formula (`lintegral_setLIntegral_Iic_eq`, `setLIntegral_Iic_ofReal_of_hasDerivAt`, `lintegral_ofReal_comp_eq_of_hasDerivAt`, `sigmaFinite_of_measure_superlevel_lt_top`).
+- `G = ∫_0 g`: `g - g(b/2)` has a sign on each side of `b/2`, which gives integrability of `g` on `(0,b)`; then FTC inside and continuity at the ends.
+- `deriv G = g` a.e. on `(0,b)` follows from `IntervalIntegrable.ae_hasDerivAt_integral` (no Rademacher theorem needed).
+- In the comparison `κ = g(F t₁)`.
