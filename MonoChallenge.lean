@@ -12,6 +12,8 @@ different files: they only set how Lean names the auxiliary proofs, and add noth
 
 namespace Bundle
 end Bundle
+namespace ComplexConjugate
+end ComplexConjugate
 namespace ContDiff
 end ContDiff
 namespace ENNReal
@@ -170,7 +172,8 @@ noncomputable def volumeMeasure [IsManifold I 1 M] [T3Space M]
 
 /-- The `(n - 1)`-dimensional Hausdorff measure on a Riemannian manifold of dimension `n`, for the
 Riemannian distance. It is normalized as in Euclidean space: on a smooth hypersurface it is the
-Riemannian area. For `n = 1` it is the counting measure, and for `n = 2` the length. -/
+Riemannian area. For `n = 1` it is the counting measure, and for `n = 2` the length. It is used only
+for `n ≥ 1`. -/
 noncomputable def hypersurfaceMeasure [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -190,7 +193,7 @@ noncomputable def riemannianGradient [IsManifold I 1 M]
   (InnerProductSpace.toDual ℝ (TangentSpace I x)).symm (mvfderiv I u x)
 
 /-- **The Laplace–Beltrami operator** `Δu = div ∇u`: the trace of the Levi-Civita covariant
-derivative of the gradient of `u`. -/
+derivative of the gradient of `u`. It is `0` where `∇u` is not differentiable. -/
 noncomputable def laplacian [IsManifold I 2 M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -260,8 +263,8 @@ def IsODESolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : 
   ∀ t ∈ s, HasDerivWithinAt g (-(h (g t) / (c * g t))) s t
 
 /-- The integral `∫ f⁺ - ∫ f⁻` of a real function, with values in `[-∞, ∞]`. In the theorems of this
-project the first part is finite, see `SingleCrossing.extIntegral_ne_top`. (If both parts are
-infinite, the value is `-∞`.) -/
+project the first part is finite, see `SingleCrossing.extIntegral_ne_top` in
+`Monotonicity/Crossing.lean`. (If both parts are infinite, the value is `-∞`.) -/
 noncomputable def extIntegral {X : Type*} [MeasurableSpace X] (m : Measure X) (f : X → ℝ) :
     EReal :=
   ((∫⁻ x, ENNReal.ofReal (f x) ∂m : ℝ≥0∞) : EReal) -
@@ -689,7 +692,7 @@ variable [Nontrivial E] {u : M → ℝ} {U : Set M} {τ : EReal} {c : ℝ} {h : 
 
 /-- **Theorem 1.2**, on an open set and above a level: the solution of (1.3) on `[t₁, t₂]` with
 `g(t₂) = μ(t₂)` exists, and `g ≤ μ`. If `M` is compact, its dimension must be at least `2`: on a
-circle the solution reaches the value `|M|` in finite time and stops. -/
+circle the solution can reach the value `|M|` in finite time, and stop. -/
 theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequality I M h)
     (hc : 0 < c) (hdim : CompactSpace M → 2 ≤ finrank ℝ E)
     (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)
@@ -800,7 +803,7 @@ theorem theorem1_3 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
 `(0, F(t₀)]`, the inequality (5.1) holds for every measurable set `Ω`. For `0 < |Ω| < |M|` there is
 equality if and only if `μ = μ₀` and `Ω` is a superlevel set of `u`, up to null sets. For
 `|Ω| = |M|` the same holds with `Ω = M` if `G` is not linear; if `G` is linear, there is equality
-for every `u`. -/
+for every `u` if and only if `Ω = M` up to a null set. -/
 theorem theorem5_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U ⊥ c) (hU : volumeMeasure I M Uᶜ = 0)
     {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
@@ -845,7 +848,7 @@ section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold InnerProductGeometry
 
-open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace
+open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace EuclideanSpace
 
 namespace Monotonicity
 
@@ -893,7 +896,16 @@ namespace Monotonicity
 
 variable {j : ℕ} {p : ℝ} {G : ℝ → ℝ} {f : Polynomial ℂ}
 
-/-- The bound (4.1). -/
+/-- The coherent states belong to `𝒫ⱼ`. -/
+theorem natDegree_blochState_le (j : ℕ) (α β : ℂ) : (blochState j α β).natDegree ≤ j := by
+  sorry
+
+/-- The coherent states have norm `1`. -/
+theorem blochNorm_blochState (hp : 0 < p) {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
+    blochNorm j p (blochState j α β) = 1 := by
+  sorry
+
+/-- The bound (4.1): `|f(z)| / (1 + |z|²)^(j/2)` is at most the norm of `f`. -/
 theorem norm_div_le_blochNorm (hp : 0 < p) (hf : f.natDegree ≤ j) (z : ℂ) :
     ‖f.eval z‖ / (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) ≤ blochNorm j p f := by
   sorry
@@ -1001,6 +1013,15 @@ namespace Monotonicity
 
 variable {α p : ℝ} {G : ℝ → ℝ} {f : ℂ → ℂ}
 
+/-- The coherent states are entire functions. -/
+theorem differentiable_glauberState (α : ℝ) (a : ℂ) : Differentiable ℂ (glauberState α a) := by
+  sorry
+
+/-- The coherent states are normalized. -/
+theorem isGlauberNormalized_glauberState (hα : 0 < α) (hp : 0 < p) (a : ℂ) :
+    IsGlauberNormalized α p (glauberState α a) := by
+  sorry
+
 /-- **Theorem 4.2.** The integral of `G(|f(z) exp(-α|z|²/2)|ᵖ)`, for normalized entire functions
 `f`, is largest at the coherent states. If `G` is continuous at `1` and not linear, and the maximum
 is not `-∞`, they are the only maximizers, up to a unimodular factor. Without the continuity at `1`
@@ -1081,6 +1102,35 @@ end
 end
 
 run_cmd do
+  let source := `Monotonicity.Applications.SU11Model
+  Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
+  modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
+
+section
+
+@[expose] public section
+
+open MeasureTheory Module Set Filter Metric InnerProductSpace Laplacian Bundle
+  TauCeti TauCeti.Manifold
+
+open scoped ContDiff ENNReal Topology Manifold ComplexConjugate UpperHalfPlane InnerProductSpace
+
+namespace Monotonicity
+
+variable {α p : ℝ} {f : ℂ → ℂ}
+
+/-- The coherent states are holomorphic in the disc. -/
+theorem differentiableOn_discState (α p : ℝ) {a : ℂ} (ha : ‖a‖ < 1) :
+    DifferentiableOn ℂ (discState α p a) (ball 0 1) := by
+  sorry
+
+end Monotonicity
+
+end
+
+end
+
+run_cmd do
   let source := `Monotonicity.Applications.SU11
   Lean.modifyEnv fun env ↦ (Lean.Meta.auxLemmasExt.setState env {}).setMainModule source
   modify fun s ↦ { s with auxDeclNGen := .ofPrefix (Lean.mkPrivateName s.env .anonymous) }
@@ -1096,6 +1146,11 @@ open scoped ContDiff ENNReal Topology Manifold
 namespace Monotonicity
 
 variable {α p : ℝ} {G : ℝ → ℝ} {f : ℂ → ℂ}
+
+/-- The coherent states are normalized. -/
+theorem isDiscNormalized_discState (hα : 1 < α) (hp : 0 < p) {a : ℂ} (ha : ‖a‖ < 1) :
+    IsDiscNormalized α p (discState α p a) := by
+  sorry
 
 /-- **Theorem 4.3.** The integral of `G(|f(z)|ᵖ (1 - |z|²)^α)` for the hyperbolic measure, for
 normalized holomorphic functions `f` in the disc, is largest at the coherent states. If `G` is not
