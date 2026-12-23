@@ -34,6 +34,10 @@ noncomputable def glauberLog (α : ℝ) (f : ℂ → ℂ) (z : ℂ) : ℝ :=
 def IsGlauberNormalized (α p : ℝ) (f : ℂ → ℂ) : Prop :=
   p * α / (2 * Real.pi) * ∫ z, glauberDensity α p f z = 1
 
+/-- The coherent states are entire functions. -/
+theorem differentiable_glauberState (α : ℝ) (a : ℂ) : Differentiable ℂ (glauberState α a) := by
+  sorry
+
 /-- The coherent states are normalized. -/
 theorem isGlauberNormalized_glauberState (hα : 0 < α) (hp : 0 < p) (a : ℂ) :
     IsGlauberNormalized α p (glauberState α a) := by
@@ -57,15 +61,23 @@ theorem glauberDensity_le_one (hα : 0 < α) (hp : 0 < p) (hf : Differentiable �
     (hnorm : IsGlauberNormalized α p f) (z : ℂ) : glauberDensity α p f z ≤ 1 := by
   sorry
 
+/-- The normalized functions with the distribution function of the coherent states are coherent
+states, up to a unimodular factor. -/
+theorem exists_eq_glauberState (hα : 0 < α) (hp : 0 < p) (hf : Differentiable ℂ f)
+    (hnorm : IsGlauberNormalized α p f)
+    (h : ∀ t < 0, volume.real {z | t ≤ glauberLog α f z} = -2 * Real.pi * t / α) :
+    ∃ a w : ℂ, ‖w‖ = 1 ∧ ∀ z, f z = w * glauberState α a z := by
+  sorry
+
 /-- **Theorem 4.2.** The integral of `G(|f(z) exp(-α|z|²/2)|ᵖ)`, for normalized entire functions
-`f`, is largest at the coherent states. If `G` is not linear and the maximum is not `-∞`, they are
-the only maximizers, up to a unimodular factor. -/
-theorem theorem4_2 (hα : 0 < α) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G)
-    (hGc : ContinuousOn G (Icc 0 1)) (hG0 : G 0 = 0) (hf : Differentiable ℂ f)
-    (hnorm : IsGlauberNormalized α p f) :
+`f`, is largest at the coherent states. If `G` is continuous at `1` and not linear, and the maximum
+is not `-∞`, they are the only maximizers, up to a unimodular factor. Without the continuity at `1`
+the uniqueness is false. -/
+theorem theorem4_2 (hα : 0 < α) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G) (hG0 : G 0 = 0)
+    (hf : Differentiable ℂ f) (hnorm : IsGlauberNormalized α p f) :
     (∀ a : ℂ, extIntegral volume (fun z ↦ G (glauberDensity α p f z)) ≤
       extIntegral volume (fun z ↦ G (glauberDensity α p (glauberState α a) z))) ∧
-    (¬ IsLinearOn G 1 → ∀ a : ℂ,
+    (ContinuousWithinAt G (Icc 0 1) 1 → ¬ IsLinearOn G 1 → ∀ a : ℂ,
       extIntegral volume (fun z ↦ G (glauberDensity α p f z)) =
         extIntegral volume (fun z ↦ G (glauberDensity α p (glauberState α a) z)) →
       extIntegral volume (fun z ↦ G (glauberDensity α p f z)) ≠ ⊥ →

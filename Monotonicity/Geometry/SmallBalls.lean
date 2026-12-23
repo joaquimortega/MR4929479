@@ -32,7 +32,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [MeasurableSpace M] [BorelSpace M]
 
 /-- On a compact manifold of dimension at least `2`, `H(x) ≤ C (|M| - x)` for `x` near `|M|`. -/
-theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M] [Nonempty M]
+theorem IsoperimetricInequality.exists_le_mul_sub [CompactSpace M]
     (hdim : 2 ≤ finrank ℝ E) {h : ℝ → ℝ} (hiso : IsoperimetricInequality I M h) :
     ∃ C > (0 : ℝ), ∃ δ > (0 : ℝ), ∀ x ∈ massInterval (riemannianVolume I M univ),
       (riemannianVolume I M univ).toReal - δ < x →

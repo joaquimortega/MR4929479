@@ -27,6 +27,11 @@ variable {α p : ℝ} {G : ℝ → ℝ} {f : ℂ → ℂ}
 def IsDiscNormalized (α p : ℝ) (f : ℂ → ℂ) : Prop :=
   (α - 1) * ∫ z, discDensity α p f z ∂discMeasure = 1
 
+/-- The coherent states are holomorphic in the disc. -/
+theorem differentiableOn_discState (α p : ℝ) {a : ℂ} (ha : ‖a‖ < 1) :
+    DifferentiableOn ℂ (discState α p a) (Metric.ball 0 1) := by
+  sorry
+
 /-- The coherent states are normalized. -/
 theorem isDiscNormalized_discState (hα : 1 < α) (hp : 0 < p) {a : ℂ} (ha : ‖a‖ < 1) :
     IsDiscNormalized α p (discState α p a) := by
@@ -35,6 +40,14 @@ theorem isDiscNormalized_discState (hα : 1 < α) (hp : 0 < p) {a : ℂ} (ha : �
 /-- The pointwise bound for normalized functions. -/
 theorem discDensity_le_one (hα : 1 < α) (hp : 0 < p) (hf : DifferentiableOn ℂ f (Metric.ball 0 1))
     (hnorm : IsDiscNormalized α p f) {z : ℂ} (hz : ‖z‖ < 1) : discDensity α p f z ≤ 1 := by
+  sorry
+
+/-- The normalized functions with the distribution function of the coherent states are coherent
+states, up to a unimodular factor. -/
+theorem exists_eq_discState (hα : 1 < α) (hp : 0 < p) (hf : DifferentiableOn ℂ f (Metric.ball 0 1))
+    (hnorm : IsDiscNormalized α p f)
+    (h : ∀ t < 0, discMeasure.real {z | t ≤ discLog α p f z} = Real.exp (-p * t / α) - 1) :
+    ∃ a w : ℂ, ‖a‖ < 1 ∧ ‖w‖ = 1 ∧ ∀ z, ‖z‖ < 1 → f z = w * discState α p a z := by
   sorry
 
 /-- **Theorem 4.3.** The integral of `G(|f(z)|ᵖ (1 - |z|²)^α)` for the hyperbolic measure, for

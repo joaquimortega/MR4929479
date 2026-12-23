@@ -29,9 +29,12 @@ Facts: `μ` is antitone, left-continuous (continuity from above, finite measures
 - **The function `G`.** `G` is convex, continuous on `[0,b]`, `G 0 = 0`. Let `g = deriv G` on `(0,b)`, monotone where it exists (a.e.; all points except countably many). Write `g⁺, g⁻`, `B(y)=∫_0^y g⁺`, `A(y)=∫_0^y g⁻`; both are finite, `G = B - A` on `[0,b]`
   (FTC on `[x,y] ⊂ (0,b)`, where `G` is Lipschitz, and limits). So `B∘F(u) = ∫_{-∞}^{u} g⁺(F)F'` and the same for `A` (change of variables, or: both sides are locally absolutely continuous).
   General lemma: if `f = β - α`, `α,β ≥ 0` measurable and `∫⁻β < ∞`, then `extIntegral m f = ∫⁻β - ∫⁻α`.
-  `∫⁻ B(F(u)) < ∞`: if `g<0` somewhere, let `x*>0` with `g⁺=0` on `(0,x*)`: then `B(F(u)) ≤ B(b) 1_{F(u) ≥ x*}` and `m{F(u) ≥ x*}<∞`. Otherwise `B = G ≤ (G(b)/b) x` by convexity and `∫F(u)=1`. The same bounds hold for `∫_{t<t₀} g⁺(F)F'ν`
+  **In Lean take `g(x) = derivWithin G (Ioi x) x`** (right derivative; `deriv G` is 0 at corners, so not monotone): `ConvexOn.monotoneOn_rightDeriv`, `ConvexOn.differentiableWithinAt_Ioi_of_mem_interior`, FTC `intervalIntegral.integral_eq_sub_of_hasDeriv_right_of_le`. `deriv G = g` a.e. on `(0,b)` by `ConvexOn.ae_differentiableAt_of_mem` (Tau Ceti `Analysis/Calculus/Rademacher`, compiled),
+  and for a null set `N`, `∫⁻_{F⁻¹N}F' = |N| = 0` (`lintegral_image_eq_lintegral_abs_deriv_mul`), so `deriv G(F)F'ν = g(F)F'ν` a.e.
+  *Finiteness of the positive parts* (`ν` is not assumed antitone): take `x₁∈(0,b)`, `s₁=F⁻¹(x₁)`. For `t<s₁`, `g⁺(F) ≤ g⁺(x₁)` and `∫F'ν=1`; on `[s₁,t₀)` `ν` is bounded (continuous, limit 0) and `∫g⁺(F)F' ≤ B(b)<∞`. The same for `μ`, with `μ ≤ μ(s₁)`. This replaces the next paragraph.
+  (Old text) `∫⁻ B(F(u)) < ∞`: if `g<0` somewhere, let `x*>0` with `g⁺=0` on `(0,x*)`: then `B(F(u)) ≤ B(b) 1_{F(u) ≥ x*}` and `m{F(u) ≥ x*}<∞`. Otherwise `B = G ≤ (G(b)/b) x` by convexity and `∫F(u)=1`. The same bounds hold for `∫_{t<t₀} g⁺(F)F'ν`
   (it is the same layer-cake formula for the function `ν⁻¹` on `(0,V)`; or directly: on `{F ≥ x*}` `ν` is bounded by `ν(F⁻¹x*)` ; otherwise `∫g⁺(F)F'ν ≤` bounded part `+ g(x₁)∫F'ν`).
-  So `extIntegral m (G∘F∘u) = ∫⁻g⁺(F)F'μ - ∫⁻g⁻(F)F'μ` over `t<t₀` and the right side of (1.6) is the same with `ν`. This proves **extIntegral_ne_top** and **extIntegral_eq_of_measure_eq** (`m{u ≥ t}=0` for `t ≥ t₀`, from `ν → 0`).
+  So `extIntegral m (G∘F∘u) = ∫⁻g⁺(F)F'μ - ∫⁻g⁻(F)F'μ` over `t<t₀` and the right side of (1.6) is the same with `ν`. This proves **extIntegral_ne_top** and **extIntegral_eq_of_measure_eq** (from `heq`: `m{u ≥ t}<∞` for all `t`, `m{u ≥ t}=0` for `t ≥ t₀` as `ν → 0`, and `∫F(u)=∫F'ν=1`).
 - **extIntegral_le.** If `∫⁻g⁻(F)F'μ = ∞` the left side is `-∞`. Otherwise, if `μ=ν` there is equality. Else take `t₁` as in Lemma 3.1 and `κ` with `g ≤ κ` on `(0,F(t₁))`, `g ≥ κ` on `(F(t₁),b)`.
   `∫_{t<t₀}g⁻(F)F'ν<∞`: for `t<t₁` `ν ≤ μ`, for `t>t₁` `g⁻(F) ≤ κ⁻`. Now everything is integrable and, since `∫F'(ν-μ)=0`,
   `RHS - LHS = ∫_{t<t₀} (g(F)-κ)F'(ν-μ) ≥ 0`: for `t<t₁` both factors `≤ 0`, for `t>t₁` both `≥ 0`. (This is the argument of the paper.)
@@ -41,7 +44,7 @@ Facts: `μ` is antitone, left-continuous (continuity from above, finite measures
 Here `G>0` on `(0,b]`, so `g>0` on `(0,b)`, `G` is strictly increasing, `G(x) ≤ (G(b)/b)x`; `k(t) = g(F(t))F'(t) ≥ 0`, positive on a dense open set up to a null set. All integrals below are `≤ G(b)/b`.
 - `∫⁻_Ω G(F(u)) dm = ∫⁻_{t<t₀} k(t) m(Ω∩{u ≥ t}) dt` (layer cake for `m.restrict Ω`), and `profileIntegral F G ν t₀ a = ∫⁻_{t<t₀} k(t) min(a, ν(t)) dt`:
   for `s∈(0,V)`, `ν⁻¹(s) ≥ t ⟺ s ≤ ν(t)`, so `|{s<a : ν⁻¹(s) ≥ t}| = min(a,ν t)`. This gives `profileIntegral_lt_top`.
-- `m(Ω∩{u ≥ t}) ≤ min(a, μ(t))`, `a = m Ω`. So it is enough that `ϕ(a) := ∫k (min(a,ν) - min(a,μ)) ≥ 0`. (The function `ϕ` of the paper; layer cake replaces the rearrangement `u*`.)
+- `m(Ω∩{u ≥ t}) ≤ min(a, μ(t))`, `a = m Ω`. So it is enough that `ϕ(a) := ∫k (min(a,ν) - min(a,μ)) ≥ 0`. (The function `ϕ` of the paper: `∫_0^aG(F(u*)) = ∫k min(a,μ)` by layer cake, and the two monotonicity steps are the same. `u*` is not in Mathlib in this form.)
   If `μ=ν`, zero. Otherwise let `t₁`, `t₂` be as in Lemma 3.1 and `a₁ = ν(t₁)`. **(i)** `a ≤ a₁`: for `t ≤ t₁` both minima are `a`; for `t>t₁` `μ<ν`, so the integrand is `≥ 0`.
   **(ii)** `a>a₁`: for `t>t₁` the minima are `ν, μ`; for `t ≤ t₁`, `min(a,ν)-min(a,μ) ≥ ν-μ`. So `ϕ(a) ≥ ∫k(ν-μ) ≥ 0` by Theorem 1.3.
 - **Equality, `0<a<V`.** If `μ≠ν` then `ϕ(a)>0`: (i) for `t` near `t₀`, `μ(t)<ν(t)<a`, strictly positive integrand on an interval; (ii) `ϕ(a)-∫k(ν-μ) = ∫_{t<t₁}k[(μ-a)⁺-(ν-a)⁺] > 0` because `ν(t)>a` near `-∞` and `μ>ν` there.

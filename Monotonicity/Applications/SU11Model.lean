@@ -44,7 +44,7 @@ theorem discDensity_comp_mul_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 
   sorry
 
 /-- The functions of the Bergman space, with the weight, are small near the boundary of the disc. -/
-theorem isCompact_setOf_le_discDensity (hα : 0 < α) (hp : 0 < p)
+theorem isCompact_setOf_le_discDensity (hp : 0 < p)
     (hf : DifferentiableOn ℂ f (Metric.ball 0 1))
     (hint : Integrable (discDensity α p f) discMeasure) {ε : ℝ} (hε : 0 < ε) :
     IsCompact {z ∈ Metric.ball (0 : ℂ) 1 | ε ≤ discDensity α p f z} := by

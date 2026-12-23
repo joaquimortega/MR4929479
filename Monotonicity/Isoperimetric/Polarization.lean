@@ -57,7 +57,7 @@ the `ε`-neighbourhood of a ball of measure at most `m A`. -/
 theorem measure_thickening_ball_le [ProperSpace X] [IsUnifLocDoublingMeasure m]
     [IsFiniteMeasureOnCompacts m] [m.IsOpenPosMeasure]
     (hrefl : ∀ x y : X, x ≠ y → ∃ σ s, IsReflection m σ s ∧ σ x = y ∧ 0 < s x) {A : Set X}
-    (hA : IsCompact A) (o : X) {r : ℝ} (hr : m (Metric.ball o r) ≤ m A) {ε : ℝ} (hε : 0 < ε) :
+    (hA : IsCompact A) (o : X) {r : ℝ} (hr : m (Metric.ball o r) ≤ m A) (ε : ℝ) :
     m (Metric.thickening ε (Metric.ball o r)) ≤ m (Metric.thickening ε A) := by
   sorry
 

@@ -68,8 +68,9 @@ theorem theorem1_2 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
 /-- **Theorem 1.3**, with Remark 1.4: `u` is of class `C²` on an open set `U`, with compact
 superlevel sets and `Δu ≥ -c`. Here `U = M`, or `U = {u > -∞}` for a function with values in
 `[-∞, ∞)`. The function `μ₀` is a solution of (1.3) on `(-∞, t₀)`, with `∫ F' μ₀ = 1` and limit `0`
-at `t₀`. Then `u ≤ t₀`, the inequality (1.6) holds, and if `G` is not linear there is equality only
-if the two sides are `-∞` or `μ = μ₀`. -/
+at `t₀`; the condition `μ₀ < |M|` loses nothing in dimension at least `2`. Then `u ≤ t₀`, the
+inequality (1.6) holds, and if `G` is not linear there is equality only if the two sides are `-∞` or
+`μ = μ₀`. -/
 theorem theorem1_3 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U ⊥ c) {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
     (hFm : StrictMono F) (hF0 : Tendsto F atBot (𝓝 0)) (hG : ConvexOn ℝ (Icc 0 (F t₀)) G)

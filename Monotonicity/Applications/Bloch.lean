@@ -28,6 +28,10 @@ variable {j : ℕ} {p : ℝ} {G : ℝ → ℝ} {f : Polynomial ℂ}
 noncomputable def blochNorm (j : ℕ) (p : ℝ) (f : Polynomial ℂ) : ℝ :=
   ((p * j / 2 + 1) * ∫ z, blochDensity j p f z ∂sphericalMeasure) ^ p⁻¹
 
+/-- The coherent states belong to `𝒫ⱼ`. -/
+theorem natDegree_blochState_le (j : ℕ) (α β : ℂ) : (blochState j α β).natDegree ≤ j := by
+  sorry
+
 /-- The coherent states have norm `1`. -/
 theorem blochNorm_blochState (hp : 0 < p) {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
     blochNorm j p (blochState j α β) = 1 := by
@@ -36,6 +40,14 @@ theorem blochNorm_blochState (hp : 0 < p) {α β : ℂ} (h : ‖α‖ ^ 2 + ‖�
 /-- The bound (4.1). -/
 theorem norm_div_le_blochNorm (hp : 0 < p) (hf : f.natDegree ≤ j) (z : ℂ) :
     ‖f.eval z‖ / (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) ≤ blochNorm j p f := by
+  sorry
+
+/-- The functions of norm `1` with the distribution function of the coherent states are coherent
+states. -/
+theorem exists_eq_blochState (hj : j ≠ 0) (hp : 0 < p) (hf : f.natDegree ≤ j)
+    (hnorm : blochNorm j p f = 1)
+    (h : ∀ t < 0, sphericalMeasure.real {z | t ≤ blochLog j f z} = 1 - Real.exp (2 * t / j)) :
+    ∃ α β : ℂ, ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1 ∧ f = blochState j α β := by
   sorry
 
 /-- **Theorem 4.1.** The integral of `G(|f|ᵖ / (1 + |z|²)^(pj/2))` for the spherical measure, for

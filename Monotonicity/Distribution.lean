@@ -74,11 +74,11 @@ theorem IsSuperlevelAdmissible.isODESolution_le (hiso : IsoperimetricInequality 
     (h2 : g t₂ ≤ superlevelVolume I u U t₂) : g t₁ ≤ superlevelVolume I u U t₁ := by
   sorry
 
-/-- **Theorem 1.1 and Remark 2.1**: for a Morse function of class `C²`, `μ' ≤ -H(μ) / (c μ)` almost
-everywhere on `(τ, t₀)`. The absolute continuity is
-`IsSuperlevelAdmissible.absolutelyContinuousOnInterval`. -/
+/-- **Theorem 1.1 and Remark 2.1**: `μ' ≤ -H(μ) / (c μ)` almost everywhere on `(τ, t₀)`, for every
+function of class `C²`, Morse or not. The hypothesis that `u` is a Morse function is needed only for
+the absolute continuity, `IsSuperlevelAdmissible.absolutelyContinuousOnInterval`. -/
 theorem IsSuperlevelAdmissible.ae_deriv_le (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
-    (hu : IsSuperlevelAdmissible I u U τ c) (hm : IsMorseC2On I u U) :
+    (hu : IsSuperlevelAdmissible I u U τ c) :
     ∀ᵐ t : ℝ, τ < t → (∃ x ∈ U, t < u x) → ∃ d, HasDerivAt (superlevelVolume I u U) d t ∧
       d ≤ -(h (superlevelVolume I u U t) / (c * superlevelVolume I u U t)) := by
   sorry

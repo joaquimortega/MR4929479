@@ -26,20 +26,20 @@ variable {h : ℝ → ℝ} {c : ℝ} {V : ℝ≥0∞}
 
 /-- The integral `∫ y / h(y) dy` between two values of a solution of (1.3) is the time between them,
 divided by `c`. -/
-theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval V))
+theorem IsODESolution.integral_eq (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
     (hg : IsODESolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) {s t : ℝ} (hs : s ∈ S)
     (ht : t ∈ S) : ∫ y in (g t)..(g s), y / h y = (t - s) / c := by
   sorry
 
 /-- A solution of (1.3) is strictly decreasing. -/
-theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval V))
+theorem IsODESolution.strictAntiOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
     (hg : IsODESolution h c g S) (hgV : ∀ t ∈ S, g t ∈ massInterval V) : StrictAntiOn g S := by
   sorry
 
 /-- **Uniqueness** of the solution of (1.3) with a given value at one point. -/
-theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval V))
+theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g₁ g₂ : ℝ → ℝ} {S : Set ℝ} (hS : S.OrdConnected)
     (hg₁ : IsODESolution h c g₁ S) (hg₂ : IsODESolution h c g₂ S)
     (hV₁ : ∀ t ∈ S, g₁ t ∈ massInterval V) (hV₂ : ∀ t ∈ S, g₂ t ∈ massInterval V) {t : ℝ}
@@ -48,7 +48,7 @@ theorem IsODESolution.eqOn (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval V
 
 /-- **Existence** of the solution of the backward problem (1.3) on `[s, t]` with `g(t) = a`, if the
 values up to some `b < V` are enough for the time `t - s`. -/
-theorem exists_isODESolution (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval V))
+theorem exists_isODESolution (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {a b s t : ℝ} (ha : a ∈ massInterval V)
     (hb : b ∈ massInterval V) (hab : a ≤ b) (hst : s ≤ t)
     (htime : (t - s) / c ≤ ∫ y in a..b, y / h y) :
@@ -57,7 +57,7 @@ theorem exists_isODESolution (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval
   sorry
 
 /-- A solution of (1.3) on `(-∞, t₀)` with limit `0` at `t₀` takes all the values of `(0, V)`. -/
-theorem IsODESolution.surjOn (hc : 0 < c) (hh : ContDiffOn ℝ 1 h (massInterval V))
+theorem IsODESolution.surjOn (hc : 0 < c) (hh : ContinuousOn h (massInterval V))
     (hpos : ∀ x ∈ massInterval V, 0 < h x) {g : ℝ → ℝ} {t₀ : ℝ}
     (hg : IsODESolution h c g (Iio t₀)) (hgV : ∀ t < t₀, g t ∈ massInterval V)
     (h0 : Tendsto g (𝓝[<] t₀) (𝓝 0)) : SurjOn g (Iio t₀) (massInterval V) := by

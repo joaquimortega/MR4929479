@@ -6,7 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Monotonicity.Geometry.Hausdorff
-public import TauCeti.MeasureTheory.Function.Coarea.Basic
+public import TauCeti.MeasureTheory.Function.Coarea.Integral
 
 /-!
 # The coarea formula on a Riemannian manifold
@@ -34,7 +34,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 /-- **The coarea formula** on a Riemannian manifold, on an open set without critical points:
 `∫_U f |∇u| dVol = ∫ (∫_{U ∩ {u = t}} f dℋⁿ⁻¹) dt`. -/
-theorem lintegral_mul_enorm_mgradient_eq [Nontrivial E] {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+theorem lintegral_mul_enorm_mgradient_eq {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     ∫⁻ x in U, f x * ‖mgradient I u x‖ₑ ∂riemannianVolume I M =
@@ -42,7 +42,7 @@ theorem lintegral_mul_enorm_mgradient_eq [Nontrivial E] {u : M → ℝ} {U : Set
   sorry
 
 /-- The inner integral in the coarea formula is measurable. -/
-theorem aemeasurable_lintegral_level [Nontrivial E] {u : M → ℝ} {U : Set M} (hU : IsOpen U)
+theorem aemeasurable_lintegral_level {u : M → ℝ} {U : Set M} (hU : IsOpen U)
     (hu : ContMDiffOn I 𝓘(ℝ) 1 u U) (hcrit : ∀ x ∈ U, mgradient I u x ≠ 0) {f : M → ℝ≥0∞}
     (hf : Measurable f) :
     AEMeasurable (fun t : ℝ ↦ ∫⁻ x in U ∩ u ⁻¹' {t}, f x ∂hypersurfaceMeasure I M) volume := by

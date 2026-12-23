@@ -116,8 +116,9 @@ def IsODESolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : 
 
 /-! ### Integrals with values in `[-∞, ∞]` -/
 
-/-- The integral `∫ f⁺ - ∫ f⁻` of a real function, with values in `[-∞, ∞]`. In this project one of
-the two parts is always finite. (If both are infinite, the value is `-∞`.) -/
+/-- The integral `∫ f⁺ - ∫ f⁻` of a real function, with values in `[-∞, ∞]`. In the theorems of this
+project the first part is finite, see `SingleCrossing.extIntegral_ne_top`. (If both parts are
+infinite, the value is `-∞`.) -/
 noncomputable def extIntegral {X : Type*} [MeasurableSpace X] (m : Measure X) (f : X → ℝ) :
     EReal :=
   ((∫⁻ x, ENNReal.ofReal (f x) ∂m : ℝ≥0∞) : EReal) -

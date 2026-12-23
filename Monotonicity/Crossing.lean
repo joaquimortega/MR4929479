@@ -25,6 +25,16 @@ namespace Monotonicity
 
 variable {X : Type*} [MeasurableSpace X] {m : Measure X} {u : X → ℝ} {F G ν : ℝ → ℝ} {t₀ : ℝ}
 
+/-- For an integrable function `extIntegral` is the Bochner integral. -/
+theorem extIntegral_eq_integral {f : X → ℝ} (hf : Integrable f m) :
+    extIntegral m f = ((∫ x, f x ∂m : ℝ) : EReal) := by
+  sorry
+
+/-- `extIntegral` depends only on the values almost everywhere. -/
+theorem extIntegral_congr_ae {f g : X → ℝ} (h : f =ᵐ[m] g) :
+    extIntegral m f = extIntegral m g := by
+  sorry
+
 /-- The distribution function `μ(t) = m {u ≥ t}` crosses `ν` at most once on `(-∞, t₀)`. -/
 structure SingleCrossing (m : Measure X) (u : X → ℝ) (ν : ℝ → ℝ) (t₀ : ℝ) : Prop where
   aemeasurable : AEMeasurable u m
