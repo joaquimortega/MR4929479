@@ -48,3 +48,9 @@ So each `x` close to `|M|`, `x<|M|`, is `|M|-vol B_ρ`, and `h(x) ≤ C²ρ^{2n-
 - **singleCrossing.** `m=vol.restrict U`; `m{t ≤ u}=vol{x∈U: t ≤ u}<∞`. `le_of_le`: `isODESolution_le` on `[s,t]` (restriction of the solution on `(-∞,t₀)`). `lt_of_lt`: the same with `ν(t)<μ(t)`, strict in the last inequality of the proof (or `μ(s)=|M|>ν(s)`).
 - **theorem1_1, 1_2**: `U=univ`, `τ=⊥`. **theorem1_3**: `IsNormalizedProfile`: continuity of `μ₀` from the equation; then A2; `u ≤ t₀` on `U`: `{x∈U: u>t₀}` is open and null, so empty (`vol` is positive on open sets).
 - **theorem5_1**: `m=vol.restrict U`, `vol Uᶜ=0`, so `m=vol`; `StrictAntiOn`, `BijOn` from A1; A3.
+
+## Implementation notes
+- B1 follows the frozen charts as written; the volume identity is the change-of-variables proof of review F4.
+  The gradient bounds use the two sharp chart lemmas of Tau Ceti `Gradient/Basic`.
+- B2: the constants are `r^{n-1}` for the level integrals and `r^{n+1}` for the solid ones (`r^{2n}` in total),
+  and both changes of variables come from one inequality for a Lipschitz map (`setLIntegral_le_mul_comp`).
