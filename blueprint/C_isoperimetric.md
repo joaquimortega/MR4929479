@@ -43,3 +43,8 @@ Riemannian distance of `ℂ` = Euclidean (`IsRiemannianManifold` instance of Mat
 - **ball.** Transitive isometries, `o=i`; `|w|=tanh(d/2)` (`norm_discCoordinate`); `4π·ϱ²/(1-ϱ²)=4π sinh²(r/2)=2π(cosh r-1)`.
 - **isoperimetric.** Distance: instance of `ℍ`, `isRiemannianManifold_upperHalfPlane`. Doubling: `cosh 2r-1 ≤ C(cosh r-1)` for `r ≤ 1` (local). Reflection for `x≠y`: `exists_geodesicLine_zero_eq_and_dist_eq`, shift by `d/2`: `x=g·(ie^{-d/2})`, `y=g·(ie^{d/2})`; `σ=g∘(z↦1/z̄)∘g⁻¹`, `s z=1-|g⁻¹z|²` normalized so that `s∘σ=-s`: `s z=(1-|w|²)/(1+|w|²)`, `w=g⁻¹z`. `dist_le`: `cosh d(z,w)=1+|z-w|²/(2 Im z Im w)`; `|z-1/w̄|²|w|²-|z-w|²=(1-|z|²)(1-|w|²)`-type identity (compute; `Im(1/w̄)=Im w/|w|²`). Or use `Geodesic/Reflection` of Tau Ceti.
   `v=2π(cosh r-1)`, `v'=2π sinh r`, `v'²=4πv+v²`, `R=∞`. `ball_ε=ball(r+ε)`: geodesics.
+
+## Implementation notes
+* C2, C4: proved as written. Closedness of the family is obtained from semicontinuity of the measures in
+  `NonemptyCompacts` (no sequences). `thickening_ofRiemannianMetric` is in `Isoperimetric/Thickening.lean`
+  (for `ℂ` and `ℍ`).
