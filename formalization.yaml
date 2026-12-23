@@ -1,0 +1,278 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+# formalization.yaml (v0.4): repo-root metadata for this formalization project.
+
+version: "v0.4"
+
+project:
+  name: "A monotonicity theorem for subharmonic functions on manifolds (Kulikov, Nicola, Ortega-Cerdà, Tilli 2025)"
+  description: >-
+    A Lean 4 / Mathlib / Tau Ceti formalization of A. Kulikov, F. Nicola, J. Ortega-Cerdà, P. Tilli,
+    "A monotonicity theorem for subharmonic functions on manifolds", Adv. Math. 479 (2025), 110423 (MR4929479).
+
+    Proved here: on a Riemannian manifold with an isoperimetric inequality |∂A|^2 >= H(|A|), the distribution
+    function of a function u with Δu >= -c satisfies a differential inequality (Theorem 1.1) and is larger than the
+    solution of the corresponding equation (Theorem 1.2); sharp inequalities for convex functionals of u with the
+    cases of equality (Theorem 1.3), and for integrals over a set of given measure (Theorem 5.1). Applications to
+    Bloch, Glauber and SU(1,1) coherent states: minimal Wehrl entropy and optimal concentration, with uniqueness
+    (Theorems 4.1-4.3, 5.2-5.4). The isoperimetric inequalities of the sphere, the plane and the hyperbolic plane,
+    and the coarea formula on a manifold, which the paper quotes, are proved too: there is no literature hypothesis.
+
+    Techniques. The differential inequality follows from the coarea formula, Green's identity and the
+    isoperimetric inequality for smooth Morse functions, and for C^2 functions by approximation in the Whitney
+    topology. The equation is separable, so the comparison uses a primitive. The functionals are treated with the
+    single crossing of two distribution functions and the layer cake formula. The coarea formula comes from the
+    Euclidean one of Tau Ceti by charts that are almost isometries. The three isoperimetric inequalities have one
+    proof: two-point symmetrization shows that discs have the smallest neighbourhoods among compact sets of given
+    area, and the upper Minkowski content of a smooth boundary is at most its length.
+
+    The formalization was directed by one of the authors of the paper. NOTEBOOK.md records the corrections,
+    clarifications and simplifications; a corrected version of the paper is fixed/monotonicity_fixed.pdf.
+  authors:
+    - "Claude Opus 5.6 and Claude Sonnet 5.6 (Anthropic), multi-agent run in Claude Code"
+    - "Joaquim Ortega-Cerdà (direction)"
+  responsible_maintainers:
+    - "Joaquim Ortega-Cerdà"
+  license: "Apache-2.0"
+
+repository:
+  role: "substantive-development"
+
+sources:
+  - title: "A monotonicity theorem for subharmonic functions on manifolds"
+    authors: ["Aleksei Kulikov", "Fabio Nicola", "Joaquim Ortega-Cerdà", "Paolo Tilli"]
+    id: "doi:10.1016/j.aim.2025.110423"
+    type: "article"
+    location: "all the paper"
+    relationship: "formalizes"
+    note: >-
+      The printed version is authoritative, except for the errors recorded in NOTEBOOK.md: a condition on the
+      dimension in Theorem 1.2, the cases of equality of Theorems 5.1-5.4 for linear G, and some constants.
+    author_endorsement: "participated"
+
+related_formalizations:
+  - id: "https://github.com/TauCetiProject/TauCeti"
+    relationship: "builds-on"
+    note: "Lake dependency (commit b1f62893), through AnalysisToolkit v0.3.0."
+  - id: "https://github.com/joaquimortega/MR2956935"
+    relationship: "builds-on"
+    note: "Formula for the Laplacian in charts, adapted in Monotonicity/Geometry/LaplacianContinuity.lean."
+
+classification:
+  arxiv: ["math.CV", "math.DG", "math-ph"]
+  msc2020: ["30C40", "81R30", "49Q10", "49R05"]
+
+status:
+  scope: >-
+    Proved: all the theorems of the paper. About 12600 lines in Monotonicity/ (31 files); no sorry, axiom or
+    native_decide; no linter warning with the Mathlib standard set; 26 main theorems checked by lake comparator.
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "Monotonicity.theorem1_1"
+      file: "Monotonicity/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem1_2"
+      file: "Monotonicity/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem1_3"
+      file: "Monotonicity/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem5_1"
+      file: "Monotonicity/Main.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.IsSuperlevelAdmissible.absolutelyContinuousOnInterval"
+      file: "Monotonicity/Geometry/Morse.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.IsSuperlevelAdmissible.ae_deriv_le"
+      file: "Monotonicity/Distribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.IsSuperlevelAdmissible.exists_isODESolution"
+      file: "Monotonicity/Distribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.IsSuperlevelAdmissible.isODESolution_le"
+      file: "Monotonicity/Distribution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.isoperimetricInequality_complex"
+      file: "Monotonicity/Isoperimetric/Plane.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.isoperimetricInequality_sphere"
+      file: "Monotonicity/Isoperimetric/Sphere.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.isoperimetricInequality_upperHalfPlane"
+      file: "Monotonicity/Isoperimetric/Hyperbolic.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.norm_div_le_blochNorm"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.natDegree_blochState_le"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.blochNorm_blochState"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem4_1"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.blochNorm_le_blochNorm"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.wehrl_entropy_bloch"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.differentiable_glauberState"
+      file: "Monotonicity/Applications/Glauber.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.isGlauberNormalized_glauberState"
+      file: "Monotonicity/Applications/Glauber.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem4_2"
+      file: "Monotonicity/Applications/Glauber.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.differentiableOn_discState"
+      file: "Monotonicity/Applications/SU11Model.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.isDiscNormalized_discState"
+      file: "Monotonicity/Applications/SU11.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem4_3"
+      file: "Monotonicity/Applications/SU11.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem5_2"
+      file: "Monotonicity/Applications/Bloch.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem5_3"
+      file: "Monotonicity/Applications/Glauber.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+    - declaration: "Monotonicity.theorem5_4"
+      file: "Monotonicity/Applications/SU11.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator/config.json"
+      literature_dependencies: []
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["claude-opus-5-6"]
+      framework: "Claude Code"
+      tool_setup: >-
+        One coordinator session: design, definitions, statements, proof documents, merging, the corrected paper.
+        Three independent referee agents reviewed definitions, statements and proof documents before the
+        implementation, and a fourth one the final statements. Each agent worked in its own git worktree with a
+        memory-capped build wrapper; a script compared the reviewed statements at every merge.
+      cost:
+        wall_time: "about 5 hours (2026-12-23), pauses included"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only; Lean builds on one Linux workstation"
+      prompting_notes: >-
+        Guides for implementers and reviewers (blueprint/GUIDE_*.md); statements frozen after review.
+    - method: "agent"
+      models: ["claude-sonnet-5-6"]
+      framework: "Claude Code"
+      tool_setup: "Implementers and quality pass: proofs of the reviewed scaffold from the proof documents."
+      cost:
+        wall_time: "included above"
+        spend_usd: "subscription-based usage"
+        hardware: "API-only"
+  spend_usd: "subscription-based usage"
+
+fidelity:
+  divergences: >-
+    Theorem 1.2 assumes dimension at least 2 if the manifold is compact. In Theorem 1.3 F is strictly increasing.
+    Theorems 5.1-5.4 give the case of linear G and a set of full measure separately, since the printed statement is
+    false there. Theorem 4.2: the inequality for every convex G, uniqueness for G continuous at 1. The constant in
+    (4.5) is corrected. Theorem 1.1 is proved for smooth Morse functions, and for C^2 functions through Theorem 1.2,
+    since Sard's theorem does not apply. NOTEBOOK.md has the details.
+
+review:
+  status: "agent-reviewed"
+  reviewers:
+    - "Independent Claude Opus 5.6 referee agents (reviews/rv1–rv4)"
+  notes: >-
+    The definitions, the statements and the proof documents were reviewed before the implementation, and the
+    final statements again after the volume and the Laplacian were restated with notions of Mathlib only. The main
+    statements are checked by lake comparator against the self-contained MonoChallenge.lean.
+
+alignment:
+  namespace: "Monotonicity"
+  note: "Definitions: Monotonicity/Defs.lean. Correspondence with the paper: README.md."
+
+acknowledgements: >-
+  Mathlib; Tau Ceti (TauCetiProject); leanprover/comparator; the formalization.yaml schema of the
+  mathlib-initiative.
