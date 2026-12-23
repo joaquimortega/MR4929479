@@ -7,13 +7,25 @@ module
 
 public import Monotonicity.Applications.BlochModel
 public import Monotonicity.Applications.Rigidity
-import AnalysisToolkit.Complex.Polar
 
 /-!
 # Bloch coherent states
 
 Theorems 4.1 and 5.2 of the paper, the contractive inequality (4.2) and the Wehrl entropy bound,
-with their cases of equality.
+with their cases of equality, and the pointwise bound (4.1). Here `𝒫ⱼ` is the space of polynomials
+of degree at most `j`, with the norm `blochNorm`, and `blochState j α β`, with `|α|² + |β|² = 1`,
+are the coherent states.
+
+The inequalities are the abstract Theorems 1.3 and 5.1 applied to `u = blochLog j f`, with
+`F(t) = (pj/2 + 1) exp (pt)` and `ν(t) = 1 - exp (2t/j)`; the crossing property is
+`singleCrossing_blochLog`, and `ν` is the distribution function of every coherent state.
+Uniqueness (`exists_eq_blochState`): if a normalized `f` has the distribution function `ν`, its
+density has supremum `1`; after moving a root to infinity the supremum is attained, an element of
+`SU(2)` moves the maximum to `0`, and the sub-mean value property shows that the function is a
+constant.
+
+Deviation from the paper: the statements with cases of equality assume `j ≠ 0`; for `j = 0` the
+coherent states are the single function `1`, while all constants of modulus `1` are extremal.
 -/
 
 @[expose] public section
@@ -29,45 +41,9 @@ variable {j : ℕ} {p : ℝ} {G : ℝ → ℝ} {f : Polynomial ℂ}
 noncomputable def blochNorm (j : ℕ) (p : ℝ) (f : Polynomial ℂ) : ℝ :=
   ((p * j / 2 + 1) * ∫ z, blochDensity j p f z ∂sphericalMeasure) ^ p⁻¹
 
-/-! ### Integrals of radial functions for the spherical measure -/
+/-! ### The function `1` -/
 
-/-- The integral of a function of `|z|²` for the spherical measure. -/
-private lemma integral_comp_norm_sq_sphericalMeasure (F : ℝ → ℝ) :
-    ∫ z, F (‖z‖ ^ 2) ∂sphericalMeasure = ∫ t in Ioi (0 : ℝ), F t / (1 + t) ^ 2 := by
-  have h := AnalysisToolkit.integral_comp_norm_sub_sq 0
-    (fun t ↦ (Real.pi * (1 + t) ^ 2)⁻¹ * F t)
-  simp only [sub_zero] at h
-  rw [sphericalMeasure, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
-    (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
-  have e : ∀ z : ℂ, (ENNReal.ofReal (Real.pi * (1 + ‖z‖ ^ 2) ^ 2)⁻¹).toReal =
-      (Real.pi * (1 + ‖z‖ ^ 2) ^ 2)⁻¹ := fun z ↦ ENNReal.toReal_ofReal (by positivity)
-  simp only [e, smul_eq_mul]
-  rw [h, smul_eq_mul, ← integral_const_mul]
-  refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
-  have := Real.pi_ne_zero
-  simp only [mul_inv]
-  field_simp
-
-private lemma integral_one_add_rpow {a : ℝ} (ha : a < -1) :
-    ∫ t in Ioi (0 : ℝ), (1 + t) ^ a = -1 / (a + 1) := by
-  have ha1 : a + 1 < 0 := by linarith
-  have hd : ∀ t ∈ Ici (0 : ℝ),
-      HasDerivAt (fun t : ℝ ↦ (1 + t) ^ (a + 1) / (a + 1)) ((1 + t) ^ a) t := by
-    intro t (ht : 0 ≤ t)
-    have h := (((hasDerivAt_id t).const_add 1).rpow_const (p := a + 1)
-      (Or.inl (by simp only [id_eq]; positivity))).div_const (a + 1)
-    refine h.congr_deriv ?_
-    simp only [id_eq, one_mul, add_sub_cancel_right]
-    rw [mul_div_cancel_left₀ _ ha1.ne]
-  have hlim : Tendsto (fun t : ℝ ↦ (1 + t) ^ (a + 1) / (a + 1)) atTop (𝓝 (0 / (a + 1))) := by
-    have h := (tendsto_rpow_neg_atTop (neg_pos.2 ha1)).comp
-      (tendsto_atTop_add_const_left atTop (1 : ℝ) tendsto_id)
-    simp only [neg_neg] at h
-    exact h.div_const _
-  rw [integral_Ioi_of_hasDerivAt_of_nonneg' hd
-    (fun t (ht : 0 < t) ↦ Real.rpow_nonneg (by linarith) _) hlim]
-  simp [neg_div]
-
+/-- The density of the function `1` is `(1 + |z|²)^(-pj/2)`. -/
 private lemma blochDensity_one (j : ℕ) (p : ℝ) (z : ℂ) :
     blochDensity j p 1 z = (1 + ‖z‖ ^ 2) ^ (-(p * j / 2)) := by
   have h : (0 : ℝ) ≤ 1 + ‖z‖ ^ 2 := by positivity
@@ -76,19 +52,21 @@ private lemma blochDensity_one (j : ℕ) (p : ℝ) (z : ℂ) :
   congr 2
   ring
 
+/-- The integral of the density of the function `1`. -/
 private lemma integral_blochDensity_one (j : ℕ) (hp : 0 < p) :
     ∫ z, blochDensity j p 1 z ∂sphericalMeasure = (p * j / 2 + 1)⁻¹ := by
   have hk : 0 ≤ p * j / 2 := by positivity
   simp_rw [blochDensity_one]
   rw [integral_comp_norm_sq_sphericalMeasure (fun t ↦ (1 + t) ^ (-(p * j / 2))),
     setIntegral_congr_fun measurableSet_Ioi (g := fun t ↦ (1 + t) ^ (-(p * j / 2) - 2))
-      fun t (ht : 0 < t) ↦ ?_, integral_one_add_rpow (by linarith)]
+      fun t (ht : 0 < t) ↦ ?_, integral_Ioi_one_add_rpow (by linarith)]
   · rw [show -(p * j / 2) - 2 + 1 = -(p * j / 2 + 1) by ring, neg_div_neg_eq, one_div]
   · dsimp only
     rw [Real.rpow_sub (by linarith), Real.rpow_two]
 
 /-! ### The densities -/
 
+/-- The density is continuous. -/
 private lemma continuous_blochDensity (j : ℕ) (hp : 0 < p) (f : Polynomial ℂ) :
     Continuous (blochDensity j p f) := by
   have h : ∀ z : ℂ, (0 : ℝ) < 1 + ‖z‖ ^ 2 := fun z ↦ by positivity
@@ -97,10 +75,12 @@ private lemma continuous_blochDensity (j : ℕ) (hp : 0 < p) (f : Polynomial ℂ
     fun _ ↦ Or.inr hp.le
   exact (Real.rpow_pos_of_pos (h z) _).ne'
 
+/-- The density is nonnegative. -/
 private lemma blochDensity_nonneg (j : ℕ) (p : ℝ) (f : Polynomial ℂ) (z : ℂ) :
     0 ≤ blochDensity j p f z :=
   Real.rpow_nonneg (div_nonneg (norm_nonneg _) (Real.rpow_nonneg (by positivity) _)) _
 
+/-- The density for the exponent `p` is the `p`-th power of the density for the exponent `1`. -/
 private lemma blochDensity_eq_rpow (j : ℕ) (p : ℝ) (f : Polynomial ℂ) (z : ℂ) :
     blochDensity j p f z = blochDensity j 1 f z ^ p := by
   simp only [blochDensity, Real.rpow_one]
@@ -109,23 +89,17 @@ private lemma blochDensity_eq_rpow (j : ℕ) (p : ℝ) (f : Polynomial ℂ) (z :
 private lemma blochDensity_one_le (hf : f.natDegree ≤ j) (z : ℂ) :
     blochDensity j 1 f z ≤ ∑ k ∈ Finset.range (j + 1), ‖f.coeff k‖ := by
   set A : ℝ := √(1 + ‖z‖ ^ 2)
-  have hA1 : 1 ≤ A := Real.one_le_sqrt.2 (le_add_of_nonneg_right (sq_nonneg _))
-  have hA0 : 0 < A := one_pos.trans_le hA1
-  have hzA : ‖z‖ ≤ A := Real.le_sqrt_of_sq_le (le_add_of_nonneg_left zero_le_one)
+  have hA0 : 0 < A := Real.sqrt_pos.2 (by positivity)
   have h1 : (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) = A ^ j := by
     have e : (1 + ‖z‖ ^ 2) = A ^ 2 := (Real.sq_sqrt (by positivity)).symm
     rw [e, ← Real.rpow_natCast_mul hA0.le, ← Real.rpow_natCast]
     congr 1
     push_cast
     ring
-  rw [blochDensity, Real.rpow_one, h1, div_le_iff₀ (pow_pos hA0 _),
-    Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hf), Finset.sum_mul]
-  refine norm_sum_le_of_le _ fun k hk ↦ ?_
-  rw [norm_mul, norm_pow]
-  gcongr
-  exact (pow_le_pow_left₀ (norm_nonneg _) hzA k).trans
-    (pow_le_pow_right₀ hA1 (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)))
+  rw [blochDensity, Real.rpow_one, h1, div_le_iff₀ (pow_pos hA0 _)]
+  exact norm_eval_le_sum_mul_sqrt_pow hf z
 
+/-- The density of an element of `𝒫ⱼ` is integrable, since it is bounded. -/
 private lemma integrable_blochDensity (hp : 0 < p) (hf : f.natDegree ≤ j) :
     Integrable (blochDensity j p f) sphericalMeasure := by
   refine Integrable.of_bound (continuous_blochDensity j hp f).aestronglyMeasurable
@@ -133,15 +107,9 @@ private lemma integrable_blochDensity (hp : 0 < p) (hf : f.natDegree ≤ j) :
   rw [Real.norm_of_nonneg (blochDensity_nonneg _ _ _ _), blochDensity_eq_rpow]
   exact Real.rpow_le_rpow (blochDensity_nonneg _ _ _ _) (blochDensity_one_le hf z) hp.le
 
-private lemma isOpenPosMeasure_sphericalMeasure : sphericalMeasure.IsOpenPosMeasure := by
-  refine Measure.AbsolutelyContinuous.isOpenPosMeasure (μ := volume)
-    (withDensity_absolutelyContinuous' (by fun_prop) (Eventually.of_forall fun z ↦ ?_))
-  rw [Ne, ENNReal.ofReal_eq_zero, not_le]
-  positivity
-
+/-- The integral of the density of a nonzero element of `𝒫ⱼ` is positive. -/
 private lemma integral_blochDensity_pos (hp : 0 < p) (hf : f.natDegree ≤ j) (hf0 : f ≠ 0) :
     0 < ∫ z, blochDensity j p f z ∂sphericalMeasure := by
-  have := isOpenPosMeasure_sphericalMeasure
   obtain ⟨z, hz⟩ : ∃ z, f.eval z ≠ 0 := by
     by_contra h
     push Not at h
@@ -153,12 +121,14 @@ private lemma integral_blochDensity_pos (hp : 0 < p) (hf : f.natDegree ≤ j) (h
 
 /-! ### The norm -/
 
+/-- The density is homogeneous of degree `p` in the function. -/
 private lemma blochDensity_C_mul (j : ℕ) (p : ℝ) (c : ℂ) (f : Polynomial ℂ) (z : ℂ) :
     blochDensity j p (Polynomial.C c * f) z = ‖c‖ ^ p * blochDensity j p f z := by
   rw [blochDensity, blochDensity, Polynomial.eval_mul, Polynomial.eval_C, norm_mul,
     mul_div_assoc, Real.mul_rpow (norm_nonneg _)
       (div_nonneg (norm_nonneg _) (Real.rpow_nonneg (by positivity) _))]
 
+/-- `blochNorm` is homogeneous of degree `1`. -/
 private lemma blochNorm_C_mul (j : ℕ) (hp : 0 < p) (c : ℂ) (f : Polynomial ℂ) :
     blochNorm j p (Polynomial.C c * f) = ‖c‖ * blochNorm j p f := by
   have h0 : 0 ≤ (p * j / 2 + 1) * ∫ z, blochDensity j p f z ∂sphericalMeasure :=
@@ -168,18 +138,22 @@ private lemma blochNorm_C_mul (j : ℕ) (hp : 0 < p) (c : ℂ) (f : Polynomial �
   rw [integral_const_mul, mul_left_comm, Real.mul_rpow (by positivity) h0,
     Real.rpow_rpow_inv (norm_nonneg _) hp.ne']
 
+/-- The norm of `0` is `0`. -/
 private lemma blochNorm_zero (j : ℕ) (hp : 0 < p) : blochNorm j p 0 = 0 := by
   have h := blochNorm_C_mul j hp 0 0
   rwa [mul_zero, norm_zero, zero_mul] at h
 
-private lemma blochNorm_nonneg (j : ℕ) (hp : 0 < p) (f : Polynomial ℂ) : 0 ≤ blochNorm j p f :=
-  Real.rpow_nonneg (mul_nonneg (by positivity)
-    (integral_nonneg fun _ ↦ blochDensity_nonneg _ _ _ _)) _
+/-- The function `1` has norm `1`. -/
+private lemma blochNorm_one (j : ℕ) (hp : 0 < p) : blochNorm j p 1 = 1 := by
+  have h0 : p * j / 2 + 1 ≠ 0 := by positivity
+  rw [blochNorm, integral_blochDensity_one j hp, mul_inv_cancel₀ h0, Real.one_rpow]
 
+/-- A nonzero element of `𝒫ⱼ` has positive norm. -/
 private lemma blochNorm_pos (hp : 0 < p) (hf : f.natDegree ≤ j) (hf0 : f ≠ 0) :
     0 < blochNorm j p f :=
   Real.rpow_pos_of_pos (mul_pos (by positivity) (integral_blochDensity_pos hp hf hf0)) _
 
+/-- The integral of the density of a function of norm `1`. -/
 private lemma integral_of_blochNorm_eq_one (hp : 0 < p) (hnorm : blochNorm j p f = 1) :
     ∫ z, blochDensity j p f z ∂sphericalMeasure = (p * j / 2 + 1)⁻¹ := by
   have h0 : 0 ≤ (p * j / 2 + 1) * ∫ z, blochDensity j p f z ∂sphericalMeasure :=
@@ -189,12 +163,13 @@ private lemma integral_of_blochNorm_eq_one (hp : 0 < p) (hnorm : blochNorm j p f
   simp only [blochNorm] at h
   rwa [Real.rpow_inv_rpow h0 hp.ne', Real.one_rpow] at h
 
+/-- A function of norm `1` is not zero. -/
 private lemma ne_zero_of_blochNorm_eq_one (hp : 0 < p) (hnorm : blochNorm j p f = 1) : f ≠ 0 := by
   rintro rfl
   rw [blochNorm_zero j hp] at hnorm
   exact zero_ne_one hnorm
 
-/-- Normalize a nonzero function. -/
+/-- A nonzero element of `𝒫ⱼ` divided by its norm has norm `1`. -/
 private lemma blochNorm_normalize (hp : 0 < p) (hf : f.natDegree ≤ j) (hf0 : f ≠ 0) :
     blochNorm j p (Polynomial.C ((blochNorm j p f : ℂ)⁻¹) * f) = 1 := by
   have h := blochNorm_pos hp hf hf0
@@ -209,6 +184,7 @@ theorem natDegree_blochState_le (j : ℕ) (α β : ℂ) : (blochState j α β).n
 
 /-! ### Coherent states and the operator `blochShift` -/
 
+/-- The coherent state `(α, β)` is the image of the function `1` under `blochShift j α β`. -/
 private lemma blochState_eq_blochShift (j : ℕ) (α β : ℂ) :
     blochState j α β = blochShift j α β 1 := by
   rw [blochShift, Finset.sum_eq_single 0]
@@ -217,53 +193,24 @@ private lemma blochState_eq_blochShift (j : ℕ) (α β : ℂ) :
     simp [Polynomial.coeff_one, hk]
   · simp
 
+/-- The values of the coherent states. -/
 private lemma eval_blochState (j : ℕ) (α β z : ℂ) :
     (blochState j α β).eval z = (β * z + starRingEnd ℂ α) ^ j := by
   simp [blochState]
 
-private lemma finite_blochPole {α β : ℂ} (h : α ≠ 0 ∨ β ≠ 0) :
-    {z : ℂ | β * z + starRingEnd ℂ α = 0}.Finite := by
-  refine Set.Subsingleton.finite fun x hx y hy ↦ ?_
-  simp only [mem_ofPred_eq] at hx hy
-  by_cases hb : β = 0
-  · have ha : starRingEnd ℂ α = 0 := by simpa [hb] using hx
-    exact absurd hb (h.resolve_left (not_not.2 ((map_eq_zero _).1 ha)))
-  · exact mul_left_cancel₀ hb (add_right_cancel (hx.trans hy.symm))
-
-private lemma ne_zero_or_of_unit {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) : α ≠ 0 ∨ β ≠ 0 := by
-  by_contra hc
-  rw [not_or, not_not, not_not] at hc
-  simp [hc.1, hc.2] at h
-
 /-- `T⁻¹ T = 1`, with `T⁻¹` given by `(conj α, -β)`. -/
 private lemma blochShift_inverse {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) (hf : f.natDegree ≤ j) :
     blochShift j (starRingEnd ℂ α) (-β) (blochShift j α β f) = f := by
-  have hunit : α * starRingEnd ℂ α + β * starRingEnd ℂ β = 1 := by
-    rw [Complex.mul_conj', Complex.mul_conj']
-    exact_mod_cast h
-  have hne : starRingEnd ℂ α ≠ 0 ∨ -β ≠ 0 :=
-    (ne_zero_or_of_unit h).imp (fun ha ↦ (map_ne_zero _).2 ha) neg_ne_zero.2
+  have h' : ‖starRingEnd ℂ α‖ ^ 2 + ‖-β‖ ^ 2 = 1 := by rwa [RCLike.norm_conj, norm_neg]
   refine Polynomial.eq_of_infinite_eval_eq _ _
-    (((finite_blochPole hne).infinite_compl).mono fun z hz ↦ ?_)
+    ((finite_setOf_blochDenom_eq_zero h').infinite_compl.mono fun z hz ↦ ?_)
   replace hz : -β * z + starRingEnd ℂ (starRingEnd ℂ α) ≠ 0 := hz
   rw [mem_ofPred_eq, eval_blochShift (natDegree_blochShift_le _ _ _ _) hz]
   rw [Complex.conj_conj] at hz ⊢
   rw [map_neg, sub_neg_eq_add]
-  set b := -β * z + α with hb
-  set w := (starRingEnd ℂ α * z + starRingEnd ℂ β) / b with hw
-  have h1 : β * w + starRingEnd ℂ α = b⁻¹ := by
-    rw [hw]
-    field_simp
-    rw [hb]
-    linear_combination hunit
-  have h2 : α * w - starRingEnd ℂ β = z * b⁻¹ := by
-    rw [hw]
-    field_simp
-    rw [hb]
-    linear_combination z * hunit
-  have h3 : β * w + starRingEnd ℂ α ≠ 0 := h1 ▸ inv_ne_zero hz
-  rw [eval_blochShift hf h3, h1, h2, mul_div_cancel_right₀ _ (inv_ne_zero hz), ← mul_assoc,
-    ← mul_pow, mul_inv_cancel₀ hz, one_pow, one_mul]
+  obtain ⟨h1, h2⟩ := blochMoebius_inverse h hz
+  rw [eval_blochShift hf (h1 ▸ inv_ne_zero hz), h1, h2, mul_div_cancel_right₀ _ (inv_ne_zero hz),
+    ← mul_assoc, ← mul_pow, mul_inv_cancel₀ hz, one_pow, one_mul]
 
 /-- `blochShift` takes coherent states to coherent states. -/
 private lemma blochShift_blochState {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) {γ δ : ℂ}
@@ -279,7 +226,7 @@ private lemma blochShift_blochState {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^
       ring
     rw [this, h, h', one_mul]
   · refine Polynomial.eq_of_infinite_eval_eq _ _
-      (((finite_blochPole (ne_zero_or_of_unit h)).infinite_compl).mono fun z hz ↦ ?_)
+      ((finite_setOf_blochDenom_eq_zero h).infinite_compl.mono fun z hz ↦ ?_)
     replace hz : β * z + starRingEnd ℂ α ≠ 0 := hz
     rw [mem_ofPred_eq, eval_blochShift (natDegree_blochState_le _ _ _) hz, eval_blochState,
       eval_blochState, ← mul_pow]
@@ -311,11 +258,8 @@ private lemma integral_comp_blochDensity_shift {α β : ℂ} (h : ‖α‖ ^ 2 +
     ∫ z, Φ (blochDensity j p (blochShift j α β f) z) ∂sphericalMeasure =
       ∫ z, Φ (blochDensity j p f z) ∂sphericalMeasure := by
   have hmp := measurePreserving_blochMoebius h
-  have hae : ∀ᵐ z ∂sphericalMeasure, β * z + starRingEnd ℂ α ≠ 0 := by
-    have h0 : sphericalMeasure {z : ℂ | β * z + starRingEnd ℂ α = 0} = 0 :=
-      withDensity_absolutelyContinuous _ _
-        ((finite_blochPole (ne_zero_or_of_unit h)).measure_zero _)
-    exact measure_eq_zero_iff_ae_notMem.1 h0
+  have hae : ∀ᵐ z ∂sphericalMeasure, β * z + starRingEnd ℂ α ≠ 0 :=
+    measure_eq_zero_iff_ae_notMem.1 ((finite_setOf_blochDenom_eq_zero h).measure_zero _)
   have h1 : (fun z ↦ Φ (blochDensity j p (blochShift j α β f) z)) =ᵐ[sphericalMeasure]
       fun z ↦ Φ (blochDensity j p f
         ((α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α))) := by
@@ -326,6 +270,7 @@ private lemma integral_comp_blochDensity_shift {α β : ℂ} (h : ‖α‖ ^ 2 +
   rw [hmp.map_eq] at h2
   rw [integral_congr_ae h1, h2]
 
+/-- The integral of the density of a coherent state. -/
 private lemma integral_blochDensity_blochState (hp : 0 < p) {α β : ℂ}
     (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
     ∫ z, blochDensity j p (blochState j α β) z ∂sphericalMeasure = (p * j / 2 + 1)⁻¹ := by
@@ -340,23 +285,17 @@ theorem blochNorm_blochState (hp : 0 < p) {α β : ℂ} (h : ‖α‖ ^ 2 + ‖�
 
 /-! ### The profile and the distribution function -/
 
-/-- `u = blochLog j f` is the logarithm of the density, almost everywhere. -/
+/-- `exp (p u)`, for `u = blochLog j f`, is the density almost everywhere. -/
 private lemma exp_blochLog_ae (j : ℕ) (hf0 : f ≠ 0) :
     (fun z ↦ Real.exp (p * blochLog j f z)) =ᵐ[sphericalMeasure] blochDensity j p f := by
-  have h0 : sphericalMeasure {z | f.IsRoot z} = 0 :=
-    withDensity_absolutelyContinuous _ _
-      ((Polynomial.finite_setOfPred_isRoot hf0).measure_zero _)
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h0] with z hz
-  have hn : 0 < ‖f.eval z‖ := norm_pos_iff.2 hz
-  have h1 : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
-  have h2 : 0 < (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) := Real.rpow_pos_of_pos h1 _
-  rw [blochDensity, Real.rpow_def_of_pos (div_pos hn h2), Real.log_div hn.ne' h2.ne',
-    Real.log_rpow h1, blochLog, mul_comm]
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1
+    ((Polynomial.finite_setOfPred_isRoot hf0).measure_zero sphericalMeasure)] with z hz
+  exact exp_mul_blochLog j p hz
 
+/-- `F(t) = (pj/2 + 1) exp (pt)` is a normalized profile for `ν(t) = 1 - exp (2t/j)`. -/
 private lemma isNormalizedProfile_bloch (hj : j ≠ 0) (hp : 0 < p) :
     IsNormalizedProfile (fun t ↦ (p * j / 2 + 1) * Real.exp (p * t))
       (fun t ↦ 1 - Real.exp (2 * t / j)) 0 := by
-  have hj' : (0 : ℝ) < j := by exact_mod_cast Nat.pos_of_ne_zero hj
   have hK : 0 < p * j / 2 + 1 := by positivity
   have hcont : Continuous fun t : ℝ ↦ 1 - Real.exp (2 * t / j) := by fun_prop
   refine ⟨contDiff_const.mul (contDiff_const.mul contDiff_id).exp, fun a b hab ↦ ?_, ?_,
@@ -364,7 +303,7 @@ private lemma isNormalizedProfile_bloch (hj : j ≠ 0) (hp : 0 < p) :
   · exact mul_lt_mul_of_pos_left (Real.exp_lt_exp.2 (mul_lt_mul_of_pos_left hab hp)) hK
   · simpa using (Real.tendsto_exp_atBot.comp
       (tendsto_id.const_mul_atBot hp)).const_mul (p * j / 2 + 1)
-  · exact sub_pos.2 (Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos (by linarith) hj'))
+  · exact (one_sub_exp_two_mul_div_mem_Ioo hj ht).1
   · exact tendsto_nhdsWithin_of_tendsto_nhds (by simpa using hcont.tendsto 0)
   · have hd : ∀ t : ℝ, deriv (fun t ↦ (p * j / 2 + 1) * Real.exp (p * t)) t *
         (1 - Real.exp (2 * t / j)) = (p * j / 2 + 1) * p * Real.exp (p * t) -
@@ -387,7 +326,7 @@ private lemma isNormalizedProfile_bloch (hj : j ≠ 0) (hp : 0 < p) :
     field_simp
     ring
 
-/-- The distribution function of `u₀ = blochLog j 1`. -/
+/-- The distribution function of `u₀ = blochLog j 1` is `ν`. -/
 private lemma measure_le_blochLog_one (hj : j ≠ 0) {t : ℝ} (ht : t < 0) :
     sphericalMeasure {z | t ≤ blochLog j 1 z} = ENNReal.ofReal (1 - Real.exp (2 * t / j)) := by
   have hj' : (0 : ℝ) < j := by exact_mod_cast Nat.pos_of_ne_zero hj
@@ -439,7 +378,7 @@ private lemma measure_le_blochLog_one (hj : j ≠ 0) {t : ℝ} (ht : t < 0) :
     rw [hI, ha, add_sub_cancel, Real.exp_neg, inv_inv]
   rw [← hreal, ofReal_measureReal]
 
-/-- The distribution function is invariant under `blochShift`. -/
+/-- The distribution function of `blochLog` is invariant under `blochShift`. -/
 private lemma measure_le_blochLog_blochShift {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1)
     (hf : f.natDegree ≤ j) (hf0 : f ≠ 0) (t : ℝ) :
     sphericalMeasure {z | t ≤ blochLog j (blochShift j α β f) z} =
@@ -452,7 +391,7 @@ private lemma measure_le_blochLog_blochShift {α β : ℂ} (h : ‖α‖ ^ 2 + �
     (t ≤ blochLog j f ((α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α)))
   rw [hz]
 
-/-- The coherent states have the same distribution function. -/
+/-- Every coherent state has the distribution function `ν`. -/
 private lemma measure_le_blochLog_blochState (hj : j ≠ 0) {α β : ℂ}
     (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) {t : ℝ} (ht : t < 0) :
     sphericalMeasure {z | t ≤ blochLog j (blochState j α β) z} =
@@ -460,7 +399,7 @@ private lemma measure_le_blochLog_blochState (hj : j ≠ 0) {α β : ℂ}
   rw [blochState_eq_blochShift, measure_le_blochLog_blochShift h (by simp) one_ne_zero,
     measure_le_blochLog_one hj ht]
 
-/-- The normalization of Theorem 1.3. -/
+/-- If `f` has norm `1` then `F(u)` has integral `1`, the normalization of Theorem 1.3. -/
 private lemma lintegral_exp_blochLog (hp : 0 < p) (hf : f.natDegree ≤ j)
     (hnorm : blochNorm j p f = 1) :
     ∫⁻ z, ENNReal.ofReal ((p * j / 2 + 1) * Real.exp (p * blochLog j f z))
@@ -480,7 +419,6 @@ private lemma lintegral_exp_blochLog (hp : 0 < p) (hf : f.natDegree ≤ j)
 /-- The bound `|f|ᵖ (1 + |z|²)^(-pj/2) ≤ 1` for `f` of norm `1`, if `j ≠ 0`. -/
 private lemma blochDensity_le_one (hj : j ≠ 0) (hp : 0 < p) (hf : f.natDegree ≤ j)
     (hnorm : blochNorm j p f = 1) (z : ℂ) : blochDensity j p f z ≤ 1 := by
-  have := isOpenPosMeasure_sphericalMeasure
   have hf0 := ne_zero_of_blochNorm_eq_one hp hnorm
   have hcr := singleCrossing_blochLog hj hf hf0
   have h1 := SingleCrossing.ae_exp_le_one hp hcr (isNormalizedProfile_bloch hj hp)
@@ -496,7 +434,7 @@ private lemma blochDensity_le_one (hj : j ≠ 0) (hp : 0 < p) (hf : f.natDegree 
   replace h0 := (hopen.measure_eq_zero_iff sphericalMeasure).1 h0
   exact not_lt.1 fun h ↦ (h0 ▸ h : z ∈ (∅ : Set ℂ))
 
-/-- The bound (4.1). -/
+/-- The bound (4.1): `|f(z)| / (1 + |z|²)^(j/2)` is at most the norm of `f`. -/
 theorem norm_div_le_blochNorm (hp : 0 < p) (hf : f.natDegree ≤ j) (z : ℂ) :
     ‖f.eval z‖ / (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) ≤ blochNorm j p f := by
   rcases eq_or_ne f 0 with rfl | hf0
@@ -504,11 +442,8 @@ theorem norm_div_le_blochNorm (hp : 0 < p) (hf : f.natDegree ≤ j) (z : ℂ) :
   rcases eq_or_ne j 0 with rfl | hj
   · obtain ⟨c, rfl⟩ : ∃ c, f = Polynomial.C c :=
       ⟨_, Polynomial.eq_C_of_natDegree_le_zero hf⟩
-    have h1 : blochNorm 0 p 1 = 1 := by
-      rw [blochNorm, integral_blochDensity_one 0 hp]
-      simp
     have h := blochNorm_C_mul 0 hp c 1
-    rw [mul_one, h1, mul_one] at h
+    rw [mul_one, blochNorm_one 0 hp, mul_one] at h
     simp [h]
   have hN := blochNorm_pos hp hf hf0
   set g := Polynomial.C ((blochNorm j p f : ℂ)⁻¹) * f with hg
@@ -522,11 +457,13 @@ theorem norm_div_le_blochNorm (hp : 0 < p) (hf : f.natDegree ≤ j) (z : ℂ) :
     Real.norm_of_nonneg hN.le, inv_mul_le_iff₀ hN, mul_one] at h1
   simpa only [blochDensity, Real.rpow_one] using h1
 
+/-- `blochShift` commutes with multiplication by constants. -/
 private lemma blochShift_C_mul (j : ℕ) (α β c : ℂ) (f : Polynomial ℂ) :
     blochShift j α β (Polynomial.C c * f) = Polynomial.C c * blochShift j α β f := by
   simp only [blochShift, Finset.mul_sum, Polynomial.coeff_C_mul, map_mul, mul_assoc]
 
-/-- The radial weight of the sub-mean value property. -/
+/-- The integral of `|f|ᵖ` against the radial weight
+`(pj/2 + 1) π⁻¹ (1 + |z|²)^(-2-pj/2)` is the `p`-th power of the norm. -/
 private lemma lintegral_norm_rpow_mul_weight (hp : 0 < p) (hf : f.natDegree ≤ j) :
     ∫⁻ z : ℂ, ENNReal.ofReal (‖f.eval z‖ ^ p * ((p * j / 2 + 1) *
         (Real.pi * (1 + ‖z‖ ^ 2) ^ 2)⁻¹ * (1 + ‖z‖ ^ 2) ^ (-(p * j / 2)))) =
@@ -600,18 +537,11 @@ private lemma exists_blochDensity_one_eq_one (hj : j ≠ 0) (hp : 0 < p) (hf : f
     by_contra hc
     push Not at hc
     refine hpos (measure_mono_null (t := {z | f.IsRoot z}) (fun z hz ↦ ?_)
-      (withDensity_absolutelyContinuous _ _
-        ((Polynomial.finite_setOfPred_isRoot hf0).measure_zero _)))
+      ((Polynomial.finite_setOfPred_isRoot hf0).measure_zero _))
     by_contra hz0
-    have hn : 0 < ‖f.eval z‖ := norm_pos_iff.2 hz0
-    have h1 : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
-    have h2 : 0 < (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) := Real.rpow_pos_of_pos h1 _
-    have hd : Real.log (blochDensity j 1 f z) = blochLog j f z := by
-      rw [blochDensity, Real.rpow_one, Real.log_div hn.ne' h2.ne', Real.log_rpow h1, blochLog]
-    have hd0 : 0 < blochDensity j 1 f z := by
-      rw [blochDensity, Real.rpow_one]
-      exact div_pos hn h2
-    exact (hc z).not_ge ((Real.le_log_iff_exp_le hd0).1 (hd ▸ hz))
+    have h1 := Real.exp_le_exp.2 hz
+    rw [← one_mul (blochLog j f z), exp_mul_blochLog j 1 hz0] at h1
+    exact (hc z).not_ge h1
   -- The density is small at infinity.
   have hlim : Tendsto (blochDensity j 1 f) (cocompact ℂ) (𝓝 0) := by
     have h1 : Tendsto (fun z : ℂ ↦ (∑ k ∈ Finset.range j, ‖f.coeff k‖) *
@@ -695,25 +625,8 @@ theorem exists_eq_blochState (hj : j ≠ 0) (hp : 0 < p) (hf : f.natDegree ≤ j
   · exact exists_eq_blochState_of_natDegree_lt hj hp hlt hnorm h
   -- Reduction: a root of `f` is moved to infinity.
   have hf0 := ne_zero_of_blochNorm_eq_one hp hnorm
-  have hdeg : f.degree ≠ 0 := by
-    rw [Polynomial.degree_eq_natDegree hf0, heq]
-    exact_mod_cast hj
-  obtain ⟨a, ha⟩ := IsAlgClosed.exists_root f hdeg
-  set c : ℝ := √(1 + ‖a‖ ^ 2)
-  have hc0 : 0 < c := Real.sqrt_pos.2 (by positivity)
-  set β : ℂ := (c : ℂ)⁻¹ with hβ
-  have hβn : ‖β‖ = c⁻¹ := by rw [hβ, norm_inv, Complex.norm_real, Real.norm_of_nonneg hc0.le]
-  have hunit : ‖a * β‖ ^ 2 + ‖β‖ ^ 2 = 1 := by
-    have e : c ^ 2 = 1 + ‖a‖ ^ 2 := Real.sq_sqrt (by positivity)
-    rw [norm_mul, hβn]
-    field_simp
-    linear_combination -e
-  set g := blochShift j (a * β) β f with hg
-  have hg0 : g ≠ 0 := blochShift_ne_zero hunit hf hf0
-  have hgj : g.natDegree < j := by
-    refine lt_of_le_of_ne (natDegree_blochShift_le _ _ _ _) fun h ↦ ?_
-    apply Polynomial.leadingCoeff_ne_zero.2 hg0
-    rw [Polynomial.leadingCoeff, h, hg, coeff_blochShift_top hf, ha.eq_zero, mul_zero]
+  obtain ⟨α, β, hunit, -, hgj⟩ := exists_natDegree_blochShift_lt hj heq hf0
+  set g := blochShift j α β f with hg
   have hgn : blochNorm j p g = 1 := by
     rw [← hnorm, blochNorm, blochNorm, integral_comp_blochDensity_shift hunit p hf
       (Φ := fun x ↦ x) (continuous_blochDensity j hp f)]
@@ -722,7 +635,7 @@ theorem exists_eq_blochState (hj : j ≠ 0) (hp : 0 < p) (hf : f.natDegree ≤ j
     rw [← h t ht, measureReal_def, measureReal_def, hg,
       measure_le_blochLog_blochShift hunit hf hf0]
   obtain ⟨γ, δ, h', he⟩ := exists_eq_blochState_of_natDegree_lt hj hp hgj hgn hgd
-  have hunit' : ‖starRingEnd ℂ (a * β)‖ ^ 2 + ‖-β‖ ^ 2 = 1 := by
+  have hunit' : ‖starRingEnd ℂ α‖ ^ 2 + ‖-β‖ ^ 2 = 1 := by
     rwa [RCLike.norm_conj, norm_neg]
   obtain ⟨γ', δ', h'', he'⟩ := blochShift_blochState hunit' h'
   refine ⟨γ', δ', h'', ?_⟩
@@ -730,12 +643,14 @@ theorem exists_eq_blochState (hj : j ≠ 0) (hp : 0 < p) (hf : f.natDegree ≤ j
 
 /-! ### The functionals -/
 
+/-- `G` of the density of a normalized function is continuous. -/
 private lemma continuous_comp_blochDensity (hj : j ≠ 0) (hp : 0 < p)
     (hGc : ContinuousOn G (Icc 0 1)) (hf : f.natDegree ≤ j) (hnorm : blochNorm j p f = 1) :
     Continuous fun z ↦ G (blochDensity j p f z) :=
   hGc.comp_continuous (continuous_blochDensity j hp f) fun z ↦
     ⟨blochDensity_nonneg _ _ _ _, blochDensity_le_one hj hp hf hnorm z⟩
 
+/-- `G` of the density of a normalized function is integrable. -/
 private lemma integrable_comp_blochDensity (hj : j ≠ 0) (hp : 0 < p)
     (hGc : ContinuousOn G (Icc 0 1)) (hf : f.natDegree ≤ j) (hnorm : blochNorm j p f = 1) :
     Integrable (fun z ↦ G (blochDensity j p f z)) sphericalMeasure := by
@@ -745,6 +660,7 @@ private lemma integrable_comp_blochDensity (hj : j ≠ 0) (hp : 0 < p)
     (Eventually.of_forall fun z ↦
       hC _ ⟨blochDensity_nonneg _ _ _ _, blochDensity_le_one hj hp hf hnorm z⟩)
 
+/-- The functional of the abstract theorems, at `u = blochLog j f`, is `∫ G(density)`. -/
 private lemma extIntegral_exp_blochLog (hj : j ≠ 0) (hp : 0 < p)
     (hGc : ContinuousOn G (Icc 0 1)) (hf : f.natDegree ≤ j) (hnorm : blochNorm j p f = 1) :
     extIntegral sphericalMeasure (fun z ↦ G (Real.exp (p * blochLog j f z))) =
@@ -759,12 +675,9 @@ private lemma integral_comp_blochDensity_blochState (hj : j ≠ 0) (hp : 0 < p)
     (hGc : ContinuousOn G (Icc 0 1)) {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
     ∫ z, G (blochDensity j p (blochState j α β) z) ∂sphericalMeasure =
       ∫ z, G (blochDensity j p 1 z) ∂sphericalMeasure := by
-  have h1 : blochNorm j p 1 = 1 := by
-    have h0 : p * j / 2 + 1 ≠ 0 := by positivity
-    rw [blochNorm, integral_blochDensity_one j hp, mul_inv_cancel₀ h0, Real.one_rpow]
   rw [blochState_eq_blochShift]
   exact integral_comp_blochDensity_shift h p (by simp)
-    (continuous_comp_blochDensity hj hp hGc (by simp) h1)
+    (continuous_comp_blochDensity hj hp hGc (by simp) (blochNorm_one j hp))
 
 /-- The entropy integral of the function `1`, for `p = 2`. -/
 private lemma integral_mul_log_blochDensity_one (j : ℕ) :
@@ -827,6 +740,12 @@ private lemma integral_mul_log_blochDensity_one (j : ℕ) :
     dsimp only
     rw [Real.log_rpow h0, e]
     ring
+
+/-- `G` is not linear on `[0, 1]` if `G(1/2) ≠ G(1)/2`. -/
+private lemma not_isLinearOn_one (h : G (1 / 2) ≠ G 1 * (1 / 2)) : ¬ IsLinearOn G 1 := by
+  rintro ⟨a, ha⟩
+  refine h ?_
+  rw [ha 1 ⟨zero_le_one, le_rfl⟩, ha (1 / 2) ⟨by norm_num, by norm_num⟩, mul_one]
 
 /-- **Theorem 4.1.** The integral of `G(|f|ᵖ / (1 + |z|²)^(pj/2))` for the spherical measure, for
 `f ∈ 𝒫ⱼ` of norm `1`, is largest at the coherent states. If `G` is not linear, they are the only
@@ -904,14 +823,9 @@ theorem blochNorm_le_blochNorm {q : ℝ} (hj : j ≠ 0) (hp : 0 < p) (hpq : p < 
     (Real.continuous_rpow_const (zero_le_one.trans hr.le)).continuousOn
   have hG0 : G 0 = 0 := Real.zero_rpow (zero_lt_one.trans hr).ne'
   have hlin : ¬ IsLinearOn G 1 := by
-    rintro ⟨a, ha⟩
-    have h1 := ha 1 ⟨zero_le_one, le_rfl⟩
-    have h2 := ha (1 / 2) ⟨by norm_num, by norm_num⟩
-    simp only [hGdef, Real.one_rpow, mul_one] at h1 h2
-    rw [← h1, one_mul] at h2
-    have := Real.rpow_lt_rpow_of_exponent_gt (x := 1 / 2) (by norm_num) (by norm_num) hr
-    rw [Real.rpow_one, h2] at this
-    exact lt_irrefl _ this
+    refine not_isLinearOn_one (ne_of_lt ?_)
+    simp only [hGdef, Real.one_rpow, one_mul]
+    exact Real.rpow_lt_self_of_lt_one (by norm_num) (by norm_num) hr
   have hGd : ∀ z, G (blochDensity j p g z) = blochDensity j q g z := fun z ↦ by
     rw [hGdef, blochDensity_eq_rpow j p, blochDensity_eq_rpow j q]
     dsimp only
@@ -960,15 +874,9 @@ theorem wehrl_entropy_bloch (hj : j ≠ 0) (hf : f.natDegree ≤ j) (hnorm : blo
   have hGc : ContinuousOn G (Icc 0 1) := Real.continuous_mul_log.continuousOn
   have hG0 : G 0 = 0 := by simp [hGdef]
   have hlin : ¬ IsLinearOn G 1 := by
-    rintro ⟨a, ha⟩
-    have h1 := ha 1 ⟨zero_le_one, le_rfl⟩
-    have h2 := ha (1 / 2) ⟨by norm_num, by norm_num⟩
-    simp only [hGdef, Real.log_one, mul_zero, mul_one] at h1 h2
-    rw [← h1, zero_mul, mul_eq_zero] at h2
-    have : Real.log (1 / 2) < 0 := Real.log_neg (by norm_num) (by norm_num)
-    rcases h2 with h2 | h2
-    · norm_num at h2
-    · exact this.ne h2
+    refine not_isLinearOn_one (ne_of_lt ?_)
+    simp only [hGdef, Real.log_one, mul_zero, zero_mul]
+    exact mul_neg_of_pos_of_neg (by norm_num) (Real.log_neg (by norm_num) (by norm_num))
   have h2 : (0 : ℝ) < 2 := two_pos
   have hstate : ∀ α β : ℂ, ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1 →
       ∫ z, G (blochDensity j 2 (blochState j α β) z) ∂sphericalMeasure =
@@ -990,7 +898,7 @@ theorem wehrl_entropy_bloch (hj : j ≠ 0) (hf : f.natDegree ≤ j) (hnorm : blo
   · rw [e, he]
     exact congrArg _ (hstate α β h).symm
 
-/-- The distribution function of the coherent states decreases from `1` to `0`. -/
+/-- `ν(t) = 1 - exp (2t/j)` decreases strictly from `1` to `0` on `(-∞, 0)`. -/
 private lemma strictAntiOn_bijOn_blochProfile (hj : j ≠ 0) :
     StrictAntiOn (fun t : ℝ ↦ 1 - Real.exp (2 * t / j)) (Iio 0) ∧
       BijOn (fun t : ℝ ↦ 1 - Real.exp (2 * t / j)) (Iio 0)
@@ -1008,9 +916,7 @@ private lemma strictAntiOn_bijOn_blochProfile (hj : j ≠ 0) :
   refine ⟨hanti, ?_⟩
   rw [hmass]
   refine ⟨fun t ht ↦ ?_, hanti.injOn, fun s hs ↦ ?_⟩
-  · have h1 : Real.exp (2 * t / j) < 1 := Real.exp_lt_one_iff.2
-      (div_neg_of_neg_of_pos (by linarith [mem_Iio.1 ht]) hj')
-    exact ⟨by linarith, by linarith [Real.exp_pos (2 * t / j)]⟩
+  · exact one_sub_exp_two_mul_div_mem_Ioo hj ht
   · have h1 : 0 < 1 - s := by linarith [hs.2]
     have h2 : Real.log (1 - s) < 0 := Real.log_neg h1 (by linarith [hs.1])
     refine ⟨j / 2 * Real.log (1 - s), mul_neg_of_pos_of_neg (half_pos hj') h2, ?_⟩
@@ -1018,7 +924,8 @@ private lemma strictAntiOn_bijOn_blochProfile (hj : j ≠ 0) :
     dsimp only
     rw [e, Real.exp_log h1, sub_sub_cancel]
 
-/-- The superlevel sets of the density of a coherent state. -/
+/-- The measure of the superlevel set `{density ≥ c}`, `0 < c < 1`, for a function with the
+distribution function `ν`. -/
 private lemma measureReal_superlevel (hj : j ≠ 0) (hp : 0 < p)
     (hnorm : blochNorm j p f = 1)
     (h : ∀ t < 0, sphericalMeasure.real {z | t ≤ blochLog j f z} = 1 - Real.exp (2 * t / j))
@@ -1033,8 +940,8 @@ private lemma measureReal_superlevel (hj : j ≠ 0) (hp : 0 < p)
   congr 2
   field_simp
 
-/-- A superlevel set of the density of a coherent state, of measure in `(0, 1)`, has its level in
-`(0, 1)`. -/
+/-- For a function with the distribution function `ν`, a superlevel set of the density whose
+measure is in `(0, 1)` has its level in `(0, 1)`. -/
 private lemma mem_Ioo_of_superlevel (hj : j ≠ 0) (hp : 0 < p)
     (hnorm : blochNorm j p f = 1)
     (h : ∀ t < 0, sphericalMeasure.real {z | t ≤ blochLog j f z} = 1 - Real.exp (2 * t / j))
@@ -1076,13 +983,8 @@ theorem theorem5_2 (hj : j ≠ 0) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G)
         ∫⁻ z in Ω, ENNReal.ofReal (G (blochDensity j p f z)) ∂sphericalMeasure =
           localBound G (fun s ↦ (1 - s) ^ (p * j / 2)) (sphericalMeasure Ω)) := by
   have hK : 0 < p * j / 2 + 1 := by positivity
-  have hj' : (0 : ℝ) < j := by exact_mod_cast Nat.pos_of_ne_zero hj
   have hf0 := ne_zero_of_blochNorm_eq_one hp hnorm
   have hae := exp_blochLog_ae j (p := p) hf0
-  have hν : ∀ t < (0 : ℝ), 1 - Real.exp (2 * t / j) ∈ Ioo (0 : ℝ) 1 := fun t ht ↦ by
-    have h1 : Real.exp (2 * t / j) < 1 :=
-      Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos (by linarith) hj')
-    exact ⟨by linarith, by linarith [Real.exp_pos (2 * t / j)]⟩
   obtain ⟨hanti, hbij⟩ := strictAntiOn_bijOn_blochProfile hj
   have hq : ∀ t < (0 : ℝ), (fun s ↦ (1 - s) ^ (p * j / 2)) (1 - Real.exp (2 * t / j)) =
       Real.exp (p * t) := fun t _ ↦ by
@@ -1112,12 +1014,11 @@ theorem theorem5_2 (hj : j ≠ 0) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G)
         1 - Real.exp (2 * t / j) := by
     rintro ⟨α, β, hu, he⟩ t ht
     rw [measureReal_def, he, measure_le_blochLog_blochState hj hu ht,
-      ENNReal.toReal_ofReal (hν t ht).1.le]
-  have huniv : sphericalMeasure (univ : Set ℂ) = 1 := measure_univ
-  refine ⟨h1, fun hΩ0 hcase ↦ ?_, fun hlin hΩ1 ↦ (h4 hlin (by rw [hΩ1, huniv])).2
+      ENNReal.toReal_ofReal (one_sub_exp_two_mul_div_mem_Ioo hj ht).1.le]
+  refine ⟨h1, fun hΩ0 hcase ↦ ?_, fun hlin hΩ1 ↦ (h4 hlin (by rw [hΩ1, measure_univ])).2
     (hfull Ω hΩ hΩ1)⟩
   rcases lt_or_eq_of_le (prob_le_one (μ := sphericalMeasure) (s := Ω)) with hlt | h1Ω
-  · rw [h2 hΩ0 (by rwa [huniv])]
+  · rw [h2 hΩ0 (by rwa [measure_univ])]
     constructor
     · rintro ⟨hd, hΩe⟩
       exact ⟨exists_eq_blochState hj hp hf hnorm hd, _, hΩe.trans (hset _)⟩
@@ -1140,7 +1041,7 @@ theorem theorem5_2 (hj : j ≠ 0) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G)
       rw [e]
       exact ⟨hd, hΩt.trans (hset t).symm⟩
   · have hlin : ¬ IsLinearOn G 1 := hcase.resolve_right (by rw [h1Ω]; exact lt_irrefl _)
-    rw [h3 hlin (by rw [h1Ω, huniv])]
+    rw [h3 hlin (by rw [h1Ω, measure_univ])]
     constructor
     · rintro ⟨hd, hΩe⟩
       refine ⟨exists_eq_blochState hj hp hf hnorm hd, 0, hΩe.trans ?_⟩

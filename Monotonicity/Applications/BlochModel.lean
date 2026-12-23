@@ -9,14 +9,26 @@ public import Monotonicity.Main
 public import Monotonicity.Isoperimetric.Sphere
 public import Monotonicity.Applications.Exponential
 public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Laplacian
-public import TauCeti.Geometry.Manifold.Riemannian.Sphere.Stereographic
+import TauCeti.Analysis.Calculus.FDeriv.Norm
+import TauCeti.Analysis.Complex.Determinant
 import AnalysisToolkit.Complex.Polar
 
 /-!
 # The space `𝒫ⱼ` on the sphere
 
-The action of `SU(2)` on `𝒫ⱼ`, and Theorem 1.2 on the sphere for the
-function `log (|f(z)| / (1 + |z|²)^(j/2))`.
+The spherical measure, the operators `blochShift` on `𝒫ⱼ` that come from `SU(2)`, and Theorem 1.2
+on the sphere for the function `u = log (|f(z)| / (1 + |z|²)^(j/2))`: the distribution function of
+`u` crosses `1 - exp (2t/j)` at most once (`singleCrossing_blochLog`).
+
+The space `𝒫ⱼ` is the space of polynomials `f` with `f.natDegree ≤ j`, and `SU(2)` is given by
+pairs `(α, β)` with `|α|² + |β|² = 1`.
+
+If `deg f < j`, the function `u ∘ z`, where `z` is the stereographic coordinate of the unit sphere
+of `ℝ³`, satisfies the assumptions of Theorem 1.2: `exp u ∘ z` extends continuously by `0` to the
+pole, and `Δ(u ∘ z) = -j/2` where `f(z) ≠ 0`. The Laplacian is computed for the extension of
+`u ∘ z` to `ℝ³` that is homogeneous of degree `0`, differentiating along lines. If `deg f = j ≠ 0`,
+an element of `SU(2)` moves a root of `f` to infinity, which lowers the degree and does not change
+the distribution function.
 -/
 
 @[expose] public section
@@ -30,32 +42,97 @@ namespace Monotonicity
 noncomputable def blochLog (j : ℕ) (f : Polynomial ℂ) (z : ℂ) : ℝ :=
   Real.log ‖f.eval z‖ - (j : ℝ) / 2 * Real.log (1 + ‖z‖ ^ 2)
 
+/-! ### The spherical measure -/
+
+/-- The integral of a function of `|z|²` for the spherical measure is
+`∫_0^∞ F(t) / (1 + t)² dt`. -/
+theorem integral_comp_norm_sq_sphericalMeasure (F : ℝ → ℝ) :
+    ∫ z, F (‖z‖ ^ 2) ∂sphericalMeasure = ∫ t in Ioi (0 : ℝ), F t / (1 + t) ^ 2 := by
+  have h := AnalysisToolkit.integral_comp_norm_sub_sq 0
+    (fun t ↦ (Real.pi * (1 + t) ^ 2)⁻¹ * F t)
+  simp only [sub_zero] at h
+  rw [sphericalMeasure, integral_withDensity_eq_integral_toReal_smul (by fun_prop)
+    (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top)]
+  have e : ∀ z : ℂ, (ENNReal.ofReal (Real.pi * (1 + ‖z‖ ^ 2) ^ 2)⁻¹).toReal =
+      (Real.pi * (1 + ‖z‖ ^ 2) ^ 2)⁻¹ := fun z ↦ ENNReal.toReal_ofReal (by positivity)
+  simp only [e, smul_eq_mul]
+  rw [h, smul_eq_mul, ← integral_const_mul]
+  refine integral_congr_ae (Eventually.of_forall fun t ↦ ?_)
+  have := Real.pi_ne_zero
+  simp only [mul_inv]
+  field_simp
+
+/-- `∫_0^∞ (1 + t)^a dt = -1 / (a + 1)` for `a < -1`. -/
+theorem integral_Ioi_one_add_rpow {a : ℝ} (ha : a < -1) :
+    ∫ t in Ioi (0 : ℝ), (1 + t) ^ a = -1 / (a + 1) := by
+  have h := (measurePreserving_add_left volume (1 : ℝ)).setIntegral_preimage_emb
+    (measurableEmbedding_addLeft 1) (fun x ↦ x ^ a) (Ioi 1)
+  rw [preimage_const_add_Ioi, sub_self] at h
+  rw [h, integral_Ioi_rpow_of_lt ha one_pos, Real.one_rpow]
+
 /-- The spherical measure has total mass `1`. -/
 instance isProbabilityMeasure_sphericalMeasure : IsProbabilityMeasure sphericalMeasure := by
-  have h1 : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal ((1 + t) ^ 2)⁻¹ = 1 := by
-    have hd : ∀ t ∈ Ici (0 : ℝ), HasDerivAt (fun t : ℝ ↦ -(1 + t)⁻¹) ((1 + t) ^ 2)⁻¹ t := by
-      intro t ht
-      have h0 : 1 + t ≠ 0 := by
-        have : (0 : ℝ) ≤ t := ht
-        positivity
-      refine (((hasDerivAt_id t).const_add 1).fun_inv h0).fun_neg.congr_deriv ?_
-      simp only [id_eq]
-      ring
-    have hlim : Tendsto (fun t : ℝ ↦ -(1 + t)⁻¹) atTop (𝓝 (-0)) :=
-      (tendsto_inv_atTop_zero.comp (tendsto_atTop_add_const_left atTop 1 tendsto_id)).neg
-    have hpos : ∀ t ∈ Ioi (0 : ℝ), (0 : ℝ) ≤ ((1 + t) ^ 2)⁻¹ := fun t _ ↦ by positivity
-    rw [← ofReal_integral_eq_lintegral_ofReal (integrableOn_Ioi_deriv_of_nonneg' hd hpos hlim)
-      (ae_restrict_of_forall_mem measurableSet_Ioi hpos),
-      integral_Ioi_of_hasDerivAt_of_nonneg' hd hpos hlim]
-    simp
-  refine ⟨?_⟩
-  have h := AnalysisToolkit.lintegral_comp_norm_sub_sq 0
-    (F := fun t ↦ ENNReal.ofReal (Real.pi * (1 + t) ^ 2)⁻¹) (by fun_prop)
-  simp only [sub_zero] at h
-  rw [sphericalMeasure, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ, h]
-  simp_rw [mul_inv, ENNReal.ofReal_mul (inv_nonneg.2 Real.pi_pos.le)]
-  rw [lintegral_const_mul _ (by fun_prop), h1, mul_one,
-    ← ENNReal.ofReal_mul Real.pi_pos.le, mul_inv_cancel₀ Real.pi_ne_zero, ENNReal.ofReal_one]
+  have h := integral_comp_norm_sq_sphericalMeasure fun _ ↦ 1
+  have e : ∀ t ∈ Ioi (0 : ℝ), (1 : ℝ) / (1 + t) ^ 2 = (1 + t) ^ (-2 : ℝ) := fun t ht ↦ by
+    rw [Real.rpow_neg (by linarith [mem_Ioi.1 ht]), Real.rpow_two, one_div]
+  rw [setIntegral_congr_fun measurableSet_Ioi e, integral_Ioi_one_add_rpow (by norm_num),
+    integral_const, smul_eq_mul, mul_one, measureReal_def] at h
+  exact ⟨(ENNReal.toReal_eq_one_iff _).1 (h.trans (by norm_num))⟩
+
+/-- The spherical measure has no atoms. -/
+instance nullSingletonClass_sphericalMeasure : NullSingletonClass sphericalMeasure :=
+  nullSingletonClass_withDensity _
+
+/-- Nonempty open sets have positive spherical measure. -/
+instance isOpenPosMeasure_sphericalMeasure : sphericalMeasure.IsOpenPosMeasure :=
+  Measure.AbsolutelyContinuous.isOpenPosMeasure (μ := volume)
+    (withDensity_absolutelyContinuous' (by fun_prop) (Eventually.of_forall fun z ↦ by
+      rw [Ne, ENNReal.ofReal_eq_zero, not_le]
+      positivity))
+
+/-! ### The Möbius transformations -/
+
+/-- The condition `|α|² + |β|² = 1` in the form `α conj α + β conj β = 1`. -/
+private lemma mul_conj_add_mul_conj_eq_one {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
+    α * starRingEnd ℂ α + β * starRingEnd ℂ β = 1 := by
+  rw [Complex.mul_conj', Complex.mul_conj']
+  exact_mod_cast h
+
+/-- The denominator `βz + conj α` vanishes at most at one point. -/
+theorem finite_setOf_blochDenom_eq_zero {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
+    {z : ℂ | β * z + starRingEnd ℂ α = 0}.Finite := by
+  refine Set.Subsingleton.finite fun x hx y hy ↦ ?_
+  simp only [mem_ofPred_eq] at hx hy
+  by_cases hb : β = 0
+  · have ha : α = 0 := by simpa [hb] using hx
+    simp [ha, hb] at h
+  · exact mul_left_cancel₀ hb (add_right_cancel (hx.trans hy.symm))
+
+/-- The Möbius transformation is injective off its pole. -/
+private lemma injOn_blochMoebius {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) :
+    InjOn (fun z ↦ (α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α))
+      {z | β * z + starRingEnd ℂ α ≠ 0} := by
+  intro x hx y hy hxy
+  rw [div_eq_div_iff hx hy] at hxy
+  linear_combination hxy - (x - y) * mul_conj_add_mul_conj_eq_one h
+
+/-- The inverse of the Möbius transformation: for `u = (conj α z + conj β) / (α - βz)`, the
+denominator of the transformation at `u` is `(α - βz)⁻¹` and its numerator is `z (α - βz)⁻¹`. -/
+theorem blochMoebius_inverse {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1) {z : ℂ}
+    (hz : -β * z + α ≠ 0) :
+    β * ((starRingEnd ℂ α * z + starRingEnd ℂ β) / (-β * z + α)) + starRingEnd ℂ α =
+        (-β * z + α)⁻¹ ∧
+      α * ((starRingEnd ℂ α * z + starRingEnd ℂ β) / (-β * z + α)) - starRingEnd ℂ β =
+        z * (-β * z + α)⁻¹ := by
+  have hunit := mul_conj_add_mul_conj_eq_one h
+  set b := -β * z + α with hb
+  constructor
+  · field_simp
+    rw [hb]
+    linear_combination hunit
+  · field_simp
+    rw [hb]
+    linear_combination z * hunit
 
 /-- The operator `T f(z) = (βz + conj α)^j f((αz - conj β) / (βz + conj α))` on `𝒫ⱼ`. -/
 noncomputable def blochShift (j : ℕ) (α β : ℂ) (f : Polynomial ℂ) : Polynomial ℂ :=
@@ -89,46 +166,27 @@ theorem measurePreserving_blochMoebius {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β�
   set φ : ℂ → ℂ := fun z ↦ (α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α) with hφ
   have hφm : Measurable φ := by fun_prop
   refine ⟨hφm, ?_⟩
-  have hunit : α * starRingEnd ℂ α + β * starRingEnd ℂ β = 1 := by
-    rw [Complex.mul_conj', Complex.mul_conj']
-    exact_mod_cast h
-  have hα : α = 0 → β ≠ 0 := fun ha hb ↦ by simp [ha, hb] at hunit
-  set s : Set ℂ := {z | β * z + starRingEnd ℂ α ≠ 0} with hs
+  set s : Set ℂ := {z | β * z + starRingEnd ℂ α ≠ 0}
   have hsm : MeasurableSet s :=
     (isOpen_ne_fun (by fun_prop) continuous_const).measurableSet
   have hsc : volume sᶜ = 0 := by
-    refine Set.Subsingleton.measure_zero (fun x hx y hy ↦ ?_) _
-    simp only [hs, mem_compl_iff, mem_ofPred_eq, not_not] at hx hy
-    by_cases hb : β = 0
-    · have ha : starRingEnd ℂ α = 0 := by simpa [hb] using hx
-      exact absurd hb (hα ((map_eq_zero _).1 ha))
-    · exact mul_left_cancel₀ hb (add_right_cancel (hx.trans hy.symm))
+    rw [show sᶜ = {z | β * z + starRingEnd ℂ α = 0} from Set.ext fun _ ↦ not_not]
+    exact (finite_setOf_blochDenom_eq_zero h).measure_zero _
+  -- The image of `s` contains all points off the pole of the inverse transformation.
   have htc : volume (φ '' s)ᶜ = 0 := by
-    have hsub : (φ '' s)ᶜ ⊆ {w | α - β * w = 0} := by
+    have hsub : (φ '' s)ᶜ ⊆ {w | -β * w + starRingEnd ℂ (starRingEnd ℂ α) = 0} := by
       intro w hw
       by_contra hne
-      refine hw ⟨(starRingEnd ℂ α * w + starRingEnd ℂ β) / (α - β * w), ?_, ?_⟩
-      all_goals
-        have hb : β * ((starRingEnd ℂ α * w + starRingEnd ℂ β) / (α - β * w)) +
-            starRingEnd ℂ α = (α - β * w)⁻¹ := by
-          field_simp [show α - β * w ≠ 0 from hne]
-          linear_combination hunit
+      replace hne : -β * w + α ≠ 0 := by rwa [mem_ofPred_eq, Complex.conj_conj] at hne
+      obtain ⟨h1, h2⟩ := blochMoebius_inverse h hne
+      refine hw ⟨(starRingEnd ℂ α * w + starRingEnd ℂ β) / (-β * w + α), ?_, ?_⟩
       · change β * _ + _ ≠ 0
-        rw [hb]
+        rw [h1]
         exact inv_ne_zero hne
-      · have ha : α * ((starRingEnd ℂ α * w + starRingEnd ℂ β) / (α - β * w)) -
-            starRingEnd ℂ β = w * (α - β * w)⁻¹ := by
-          rw [mul_div_assoc', div_sub' (show α - β * w ≠ 0 from hne), div_eq_mul_inv]
-          congr 1
-          linear_combination w * hunit
-        simp only [hφ]
-        rw [ha, hb, mul_div_cancel_right₀ _ (inv_ne_zero hne)]
-    refine measure_mono_null hsub (Set.Subsingleton.measure_zero (fun x hx y hy ↦ ?_) _)
-    simp only [mem_ofPred_eq, sub_eq_zero] at hx hy
-    by_cases hb : β = 0
-    · have ha : α = 0 := by simpa [hb] using hx
-      exact absurd hb (hα ha)
-    · exact mul_left_cancel₀ hb (hx.symm.trans hy)
+      · simp only [hφ]
+        rw [h1, h2, mul_div_cancel_right₀ _ (inv_ne_zero hne)]
+    exact measure_mono_null hsub
+      ((finite_setOf_blochDenom_eq_zero (by rwa [RCLike.norm_conj, norm_neg])).measure_zero _)
   have hderiv : ∀ z ∈ s, HasDerivAt φ ((β * z + starRingEnd ℂ α) ^ 2)⁻¹ z := by
     intro z hz
     refine ((((hasDerivAt_id z).const_mul α).sub_const _).fun_div
@@ -136,12 +194,7 @@ theorem measurePreserving_blochMoebius {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β�
     simp only [id_eq]
     rw [inv_eq_one_div]
     congr 1
-    linear_combination hunit
-  have hinj : InjOn φ s := by
-    intro x hx y hy hxy
-    simp only [hφ] at hxy
-    rw [div_eq_div_iff hx hy] at hxy
-    linear_combination hxy - (x - y) * hunit
+    linear_combination mul_conj_add_mul_conj_eq_one h
   ext A hA
   rw [Measure.map_apply hφm hA]
   set w : ℂ → ℝ≥0∞ := fun z ↦ ENNReal.ofReal (Real.pi * (1 + ‖z‖ ^ 2) ^ 2)⁻¹ with hw
@@ -152,17 +205,13 @@ theorem measurePreserving_blochMoebius {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β�
       rw [Measure.restrict_eq_self_of_ae_mem (show ∀ᵐ z, z ∈ t from MeasureTheory.mem_ae_iff.2 ht)]
   rw [hsph A hA, hsph _ (hφm hA), ← hres s hsc, ← hres (φ '' s) htc (A.indicator w),
     lintegral_image_eq_lintegral_abs_det_fderiv_mul volume hsm
-      (fun z hz ↦ ((hderiv z hz).hasFDerivAt.restrictScalars ℝ).hasFDerivWithinAt) hinj]
+      (fun z hz ↦ ((hderiv z hz).hasFDerivAt.restrictScalars ℝ).hasFDerivWithinAt)
+      (injOn_blochMoebius h)]
   refine setLIntegral_congr_fun hsm fun z hz ↦ ?_
   have hdet : ∀ d : ℂ, ((ContinuousLinearMap.toSpanSingleton ℂ d).restrictScalars ℝ).det =
       ‖d‖ ^ 2 := fun d ↦ by
-    have : (ContinuousLinearMap.toSpanSingleton ℂ d : ℂ →ₗ[ℂ] ℂ).det = d := by
-      rw [← LinearMap.det_toMatrix (Basis.singleton (Fin 1) ℂ), Matrix.det_fin_one,
-        LinearMap.toMatrix_apply]
-      simp
-    change LinearMap.det ((ContinuousLinearMap.toSpanSingleton ℂ d : ℂ →ₗ[ℂ] ℂ).restrictScalars ℝ)
-      = _
-    rw [LinearMap.det_restrictScalars, this, Algebra.norm_complex_apply, Complex.sq_norm]
+    rw [← ContinuousLinearMap.smulRight_one_eq_toSpanSingleton]
+    exact ContinuousLinearMap.det_restrictScalars_smulRight_one d
   have hind : (φ ⁻¹' A).indicator w z = A.indicator (fun _ ↦ w z) (φ z) := by
     by_cases hzA : φ z ∈ A <;> simp [hzA]
   rw [hdet, abs_of_nonneg (by positivity), hind]
@@ -262,62 +311,54 @@ theorem blochShift_ne_zero {j : ℕ} {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ 
     (hf : f.natDegree ≤ j) (hf0 : f ≠ 0) : blochShift j α β f ≠ 0 := by
   intro h0
   apply hf0
-  have hunit : α * starRingEnd ℂ α + β * starRingEnd ℂ β = 1 := by
-    rw [Complex.mul_conj', Complex.mul_conj']
-    exact_mod_cast h
   refine Polynomial.eq_zero_of_infinite_isRoot f ?_
   -- `f` vanishes on the image of the Möbius transformation.
-  set φ : ℂ → ℂ := fun z ↦ (α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α)
-  set s : Set ℂ := {z | β * z + starRingEnd ℂ α ≠ 0}
-  have hs : s.Infinite := by
-    have : sᶜ.Subsingleton := by
-      intro x hx y hy
-      simp only [s, mem_compl_iff, mem_ofPred_eq, not_not] at hx hy
-      by_cases hb : β = 0
-      · have ha : starRingEnd ℂ α = 0 := by simpa [hb] using hx
-        rw [ha, hb] at hunit
-        simp at hunit
-      · exact mul_left_cancel₀ hb (add_right_cancel (hx.trans hy.symm))
-    simpa using this.finite.infinite_compl
-  have hinj : InjOn φ s := by
-    intro x hx y hy hxy
-    simp only [φ] at hxy
-    rw [div_eq_div_iff hx hy] at hxy
-    linear_combination hxy - (x - y) * hunit
-  refine (hs.image hinj).mono ?_
+  have hs : {z : ℂ | β * z + starRingEnd ℂ α ≠ 0}.Infinite :=
+    (finite_setOf_blochDenom_eq_zero h).infinite_compl
+  refine (hs.image (injOn_blochMoebius h)).mono ?_
   rintro w ⟨z, hz, rfl⟩
   have := eval_blochShift hf (α := α) (β := β) hz
   rw [h0, Polynomial.eval_zero, eq_comm, mul_eq_zero] at this
   exact this.resolve_left (pow_ne_zero _ hz)
+
+/-! ### Bounds and the logarithm -/
+
+/-- `|f(z)| ≤ (Σ_{k ≤ n} |f_k|) (1 + |z|²)^(n/2)` if `deg f ≤ n`. -/
+theorem norm_eval_le_sum_mul_sqrt_pow {n : ℕ} {f : Polynomial ℂ} (hf : f.natDegree ≤ n) (z : ℂ) :
+    ‖f.eval z‖ ≤ (∑ k ∈ Finset.range (n + 1), ‖f.coeff k‖) * √(1 + ‖z‖ ^ 2) ^ n := by
+  have hA1 : 1 ≤ √(1 + ‖z‖ ^ 2) := Real.one_le_sqrt.2 (le_add_of_nonneg_right (sq_nonneg _))
+  have hzA : ‖z‖ ≤ √(1 + ‖z‖ ^ 2) :=
+    Real.le_sqrt_of_sq_le (le_add_of_nonneg_left zero_le_one)
+  rw [Polynomial.eval_eq_sum_range' (Nat.lt_succ_of_le hf), Finset.sum_mul]
+  refine norm_sum_le_of_le _ fun k hk ↦ ?_
+  rw [norm_mul, norm_pow]
+  gcongr
+  exact (pow_le_pow_left₀ (norm_nonneg _) hzA k).trans
+    (pow_le_pow_right₀ hA1 (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)))
 
 /-- `blochLog` is measurable. -/
 theorem measurable_blochLog (j : ℕ) (f : Polynomial ℂ) : Measurable (blochLog j f) := by
   unfold blochLog
   exact (Real.measurable_log.comp f.continuous.measurable.norm).sub (by fun_prop)
 
-/-- The spherical measure is absolutely continuous with respect to Lebesgue measure. -/
-private lemma sphericalMeasure_finite_null {s : Set ℂ} (hs : s.Finite) : sphericalMeasure s = 0 :=
-  withDensity_absolutelyContinuous _ _ (hs.measure_zero _)
+/-- `exp (p u) = (|f(z)| / (1 + |z|²)^(j/2))^p` where `f(z) ≠ 0`. -/
+theorem exp_mul_blochLog (j : ℕ) (p : ℝ) {f : Polynomial ℂ} {z : ℂ} (hz : f.eval z ≠ 0) :
+    Real.exp (p * blochLog j f z) = blochDensity j p f z := by
+  have hn : 0 < ‖f.eval z‖ := norm_pos_iff.2 hz
+  have h1 : (0 : ℝ) < 1 + ‖z‖ ^ 2 := by positivity
+  have h2 : 0 < (1 + ‖z‖ ^ 2) ^ ((j : ℝ) / 2) := Real.rpow_pos_of_pos h1 _
+  rw [blochDensity, Real.rpow_def_of_pos (div_pos hn h2), Real.log_div hn.ne' h2.ne',
+    Real.log_rpow h1, blochLog, mul_comm]
 
 /-- `log |T f|`, with the weight, is `log |f|`, with the weight, at the image point, a.e. -/
 theorem blochLog_blochShift_ae {j : ℕ} {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1)
     {f : Polynomial ℂ} (hf : f.natDegree ≤ j) (hf0 : f ≠ 0) :
     blochLog j (blochShift j α β f) =ᵐ[sphericalMeasure]
       fun z ↦ blochLog j f ((α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α)) := by
-  have hunit : α * starRingEnd ℂ α + β * starRingEnd ℂ β = 1 := by
-    rw [Complex.mul_conj', Complex.mul_conj']
-    exact_mod_cast h
-  have hb : {z : ℂ | β * z + starRingEnd ℂ α = 0}.Finite := by
-    refine Set.Subsingleton.finite fun x hx y hy ↦ ?_
-    simp only [mem_ofPred_eq] at hx hy
-    by_cases hb : β = 0
-    · have ha : starRingEnd ℂ α = 0 := by simpa [hb] using hx
-      rw [ha, hb] at hunit
-      simp at hunit
-    · exact mul_left_cancel₀ hb (add_right_cancel (hx.trans hy.symm))
+  have hb := finite_setOf_blochDenom_eq_zero h
   have hz := Polynomial.finite_setOfPred_isRoot (blochShift_ne_zero h hf hf0)
   rw [Filter.EventuallyEq, MeasureTheory.ae_iff]
-  refine measure_mono_null (fun z hz' ↦ ?_) (sphericalMeasure_finite_null (hb.union hz))
+  refine measure_mono_null (fun z hz' ↦ ?_) ((hb.union hz).measure_zero _)
   by_contra hmem
   rw [mem_union, not_or] at hmem
   obtain ⟨h1, h2⟩ := hmem
@@ -336,13 +377,17 @@ theorem blochLog_blochShift_ae {j : ℕ} {α β : ℂ} (h : ‖α‖ ^ 2 + ‖β
 
 /-! ### Derivatives along lines in `ℝ³` -/
 
+/-- The derivative of the line `t ↦ x + tv` is `v`. -/
+private lemma hasDerivAt_add_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (x v : E)
+    (t : ℝ) : HasDerivAt (fun s : ℝ ↦ x + s • v) v t :=
+  (((hasDerivAt_id t).smul_const v).const_add x).congr_deriv (one_smul _ _)
+
 /-- The second derivative in the direction `v` is the second derivative along the line. -/
 private lemma iteratedFDeriv_two_eq_of_line {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     {h : E → ℝ} {x v : E} (hh : ContDiffAt ℝ 2 h x) {g g' : ℝ → ℝ} {d : ℝ}
     (hg : (fun t ↦ h (x + t • v)) =ᶠ[𝓝 0] g) (hg' : ∀ᶠ t in 𝓝 0, HasDerivAt g (g' t) t)
     (hd : HasDerivAt g' d 0) : iteratedFDeriv ℝ 2 h x ![v, v] = d := by
-  have hline : ∀ t : ℝ, HasDerivAt (fun s : ℝ ↦ x + s • v) v t := fun t ↦ by
-    exact (((hasDerivAt_id t).smul_const v).const_add x).congr_deriv (one_smul _ _)
+  have hline : ∀ t : ℝ, HasDerivAt (fun s : ℝ ↦ x + s • v) v t := hasDerivAt_add_smul x v
   have hcont : Tendsto (fun s : ℝ ↦ x + s • v) (𝓝 0) (𝓝 x) := by
     simpa using (hline 0).continuousAt.tendsto
   have hdiff : ∀ᶠ t in 𝓝 (0 : ℝ), DifferentiableAt ℝ h (x + t • v) :=
@@ -363,20 +408,12 @@ private lemma iteratedFDeriv_two_eq_of_line {E : Type*} [NormedAddCommGroup E] [
   rw [iteratedFDeriv_two_apply]
   exact (h3.congr_of_eventuallyEq h1.symm).unique hd
 
-/-- The derivative of `log ‖g‖` along a curve. -/
+/-- The derivative of `log ‖g‖` along a curve is `Re (g' / g)`. -/
 private lemma hasDerivAt_log_norm {g : ℝ → ℂ} {g' : ℂ} {t : ℝ} (hg : HasDerivAt g g' t)
     (h0 : g t ≠ 0) : HasDerivAt (fun s ↦ Real.log ‖g s‖) (g' / g t).re t := by
-  have hn : ‖g t‖ ^ 2 ≠ 0 := pow_ne_zero _ (norm_ne_zero_iff.2 h0)
-  have h := (hg.norm_sq.log hn).div_const 2
-  have he : (fun s ↦ Real.log ‖g s‖) = fun s ↦ Real.log (‖g s‖ ^ 2) / 2 := by
-    funext s
-    rw [Real.log_pow]
-    push_cast
-    ring
-  rw [he]
-  refine h.congr_deriv ?_
-  rw [Complex.inner, Complex.div_re, Complex.sq_norm, Complex.mul_re, Complex.conj_re,
-    Complex.conj_im]
+  refine ((hg.norm h0).log (norm_ne_zero_iff.2 h0)).congr_deriv ?_
+  rw [Complex.inner, Complex.div_re, div_div, ← sq, Complex.sq_norm, Complex.mul_re,
+    Complex.conj_re, Complex.conj_im]
   ring
 
 local notation "ℝ³" => EuclideanSpace ℝ (Fin 3)
@@ -390,6 +427,7 @@ private noncomputable def blochAmbient (j : ℕ) (f : Polynomial ℂ) (x : ℝ³
   Real.log ‖f.eval (stereoCoord x)‖ +
     (j : ℝ) / 2 * (Real.log (‖x‖ - x 2) - Real.log ‖x‖ - Real.log 2)
 
+/-- `blochAmbient` is of class `C²` at the points where the formula is not singular. -/
 private lemma contDiffAt_blochAmbient (j : ℕ) (f : Polynomial ℂ) {x : ℝ³} (hx : x ≠ 0)
     (hD : ‖x‖ - x 2 ≠ 0) (hf : f.eval (stereoCoord x) ≠ 0) :
     ContDiffAt ℝ 2 (blochAmbient j f) x := by
@@ -412,26 +450,15 @@ private lemma contDiffAt_blochAmbient (j : ℕ) (f : Polynomial ℂ) {x : ℝ³}
     (contDiffAt_const.mul (((hDc.log hD).sub (hn.log (norm_ne_zero_iff.2 hx))).sub
       contDiffAt_const))
 
-private lemma hasDerivAt_norm_line (x v : ℝ³) {t : ℝ} (ht : ‖x + t • v‖ ≠ 0) :
-    HasDerivAt (fun s : ℝ ↦ ‖x + s • v‖) (inner ℝ (x + t • v) v / ‖x + t • v‖) t := by
-  have hline : HasDerivAt (fun s : ℝ ↦ x + s • v) v t :=
-    (((hasDerivAt_id t).smul_const v).const_add x).congr_deriv (one_smul _ _)
-  have h := hline.norm_sq.sqrt (pow_ne_zero 2 ht)
-  have he : (fun s : ℝ ↦ √(‖x + s • v‖ ^ 2)) = fun s ↦ ‖x + s • v‖ :=
-    funext fun s ↦ Real.sqrt_sq (norm_nonneg _)
-  rw [he] at h
-  refine h.congr_deriv ?_
-  rw [Real.sqrt_sq (norm_nonneg _), mul_div_mul_left _ _ two_ne_zero]
-
+/-- The derivative of `t ↦ ⟨x + tv, v⟩ / |x + tv|` at `0`, for a unit vector `x`. -/
 private lemma hasDerivAt_inner_div_norm_line {x : ℝ³} (hx : ‖x‖ = 1) (v : ℝ³) :
     HasDerivAt (fun t : ℝ ↦ inner ℝ (x + t • v) v / ‖x + t • v‖)
       (‖v‖ ^ 2 - (inner ℝ x v) ^ 2) 0 := by
   have h0 : ‖x + (0 : ℝ) • v‖ ≠ 0 := by simp [hx]
-  have hline : HasDerivAt (fun s : ℝ ↦ x + s • v) v 0 :=
-    (((hasDerivAt_id (0 : ℝ)).smul_const v).const_add x).congr_deriv (one_smul _ _)
+  have hline := hasDerivAt_add_smul x v 0
   have h1 : HasDerivAt (fun t : ℝ ↦ inner ℝ (x + t • v) v) (‖v‖ ^ 2) 0 := by
     simpa using hline.inner ℝ (hasDerivAt_const (0 : ℝ) v)
-  refine (h1.fun_div (hasDerivAt_norm_line x v h0) h0).congr_deriv ?_
+  refine (h1.fun_div (hline.norm (norm_ne_zero_iff.1 h0)) h0).congr_deriv ?_
   simp only [zero_smul, add_zero, hx]
   ring
 
@@ -477,7 +504,8 @@ private lemma iteratedFDeriv_blochAmbient (j : ℕ) (f : Polynomial ℂ) {x : �
     exact_mod_cast hD0
   have hf_ne : ∀ᶠ t in 𝓝 (0 : ℝ), f.eval (w t) ≠ 0 :=
     (f.continuous.continuousAt.comp hwc).eventually_ne (by simpa [hw0] using hf)
-  have hrd : ∀ t, r t ≠ 0 → HasDerivAt r (R t) t := fun t ht ↦ hasDerivAt_norm_line x v ht
+  have hrd : ∀ t, r t ≠ 0 → HasDerivAt r (R t) t := fun t ht ↦
+    (hasDerivAt_add_smul x v t).norm (norm_ne_zero_iff.1 ht)
   have hDd : ∀ t, r t ≠ 0 → HasDerivAt Dt (R t - v 2) t := fun t ht ↦ by
     simpa using (hrd t ht).fun_sub (((hasDerivAt_id t).mul_const (v 2)).const_add (x 2))
   have hNd : ∀ t, HasDerivAt Nt n t := fun t ↦ by
@@ -615,6 +643,7 @@ private lemma laplaceBeltrami_blochAmbient (j : ℕ) (f : Polynomial ℂ)
 private noncomputable def stereoSphere (x : Metric.sphere (0 : ℝ³) 1) : ℂ :=
   ((x.val 0 : ℂ) + (x.val 1 : ℂ) * Complex.I) / (1 - (x.val 2 : ℂ))
 
+/-- On the sphere, `stereoCoord` is the stereographic coordinate. -/
 private lemma stereoCoord_eq_stereoSphere (x : Metric.sphere (0 : ℝ³) 1) :
     stereoCoord x = stereoSphere x := by
   rw [stereoCoord, stereoSphere, norm_eq_of_mem_sphere x]
@@ -635,6 +664,7 @@ private lemma one_add_norm_sq_stereoSphere (x : Metric.sphere (0 : ℝ³) 1) (hx
   field_simp
   linear_combination hsum
 
+/-- On the sphere without the pole, `blochAmbient` is `u ∘ z`. -/
 private lemma blochAmbient_eq_blochLog (j : ℕ) (f : Polynomial ℂ)
     (x : Metric.sphere (0 : ℝ³) 1) (hx : 1 - x.val 2 ≠ 0) :
     blochAmbient j f x = blochLog j f (stereoSphere x) := by
@@ -646,18 +676,11 @@ private lemma blochAmbient_eq_blochLog (j : ℕ) (f : Polynomial ℂ)
 theorem norm_eval_mul_rpow_le {j : ℕ} {f : Polynomial ℂ} (hf : f.natDegree < j) (z : ℂ) :
     ‖f.eval z‖ * ((1 + ‖z‖ ^ 2)⁻¹) ^ ((j : ℝ) / 2) ≤
       (∑ k ∈ Finset.range j, ‖f.coeff k‖) * √((1 + ‖z‖ ^ 2)⁻¹) := by
-  set A : ℝ := √(1 + ‖z‖ ^ 2) with hA
-  have hA1 : 1 ≤ A := Real.one_le_sqrt.2 (le_add_of_nonneg_right (sq_nonneg _))
-  have hA0 : 0 < A := one_pos.trans_le hA1
-  have hzA : ‖z‖ ≤ A := Real.le_sqrt_of_sq_le (le_add_of_nonneg_left zero_le_one)
   obtain ⟨n, rfl⟩ : ∃ n, j = n + 1 := ⟨j - 1, by omega⟩
-  have h1 : ‖f.eval z‖ ≤ (∑ k ∈ Finset.range (n + 1), ‖f.coeff k‖) * A ^ n := by
-    rw [Polynomial.eval_eq_sum_range' hf, Finset.sum_mul]
-    refine norm_sum_le_of_le _ fun k hk ↦ ?_
-    rw [norm_mul, norm_pow]
-    gcongr
-    exact (pow_le_pow_left₀ (norm_nonneg _) hzA k).trans
-      (pow_le_pow_right₀ hA1 (Nat.lt_succ_iff.1 (Finset.mem_range.1 hk)))
+  set A : ℝ := √(1 + ‖z‖ ^ 2) with hA
+  have hA0 : 0 < A := Real.sqrt_pos.2 (by positivity)
+  have h1 := norm_eval_le_sum_mul_sqrt_pow (Nat.lt_succ_iff.1 hf) z
+  rw [← hA] at h1
   have h2 : ((1 + ‖z‖ ^ 2)⁻¹) ^ (((n + 1 : ℕ) : ℝ) / 2) = (A ^ (n + 1))⁻¹ := by
     have e : (1 + ‖z‖ ^ 2) = A ^ 2 := (Real.sq_sqrt (by positivity)).symm
     rw [e, Real.inv_rpow (by positivity), ← Real.rpow_natCast_mul hA0.le, ← Real.rpow_natCast]
@@ -785,6 +808,14 @@ private lemma isSuperlevelAdmissible_blochAmbient {j : ℕ} {f : Polynomial ℂ}
       exact hx.2
     rw [laplacian_eq_laplaceBeltrami, laplaceBeltrami_blochAmbient j f x (hD x hx.1) hfx]
 
+/-- `1 - exp (2t/j)` lies in `(0, 1)` for `t < 0` and `j ≠ 0`. -/
+theorem one_sub_exp_two_mul_div_mem_Ioo {j : ℕ} (hj : j ≠ 0) {t : ℝ} (ht : t < 0) :
+    1 - Real.exp (2 * t / j) ∈ Ioo (0 : ℝ) 1 := by
+  have hj' : (0 : ℝ) < j := by exact_mod_cast Nat.pos_of_ne_zero hj
+  have h : Real.exp (2 * t / j) < 1 :=
+    Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos (by linarith) hj')
+  exact ⟨by linarith, by linarith [Real.exp_pos (2 * t / j)]⟩
+
 /-- The crossing property if `deg f < j`. -/
 private lemma singleCrossing_blochLog_of_natDegree_lt {j : ℕ} {f : Polynomial ℂ}
     (hf : f.natDegree < j) (hf0 : f ≠ 0) :
@@ -809,8 +840,7 @@ private lemma singleCrossing_blochLog_of_natDegree_lt {j : ℕ} {f : Polynomial 
     have hfin : (insert (0 : ℂ) {w | f.IsRoot w}).Finite :=
       (Polynomial.finite_setOfPred_isRoot hf0).insert 0
     refine measure_mono_null (t := stereoSphere ⁻¹' (insert (0 : ℂ) {w | f.IsRoot w}))
-      (fun x hx ↦ ?_) (by rw [hmap _ hfin.measurableSet, sphericalMeasure_finite_null hfin,
-        mul_zero])
+      (fun x hx ↦ ?_) (by rw [hmap _ hfin.measurableSet, hfin.measure_zero, mul_zero])
     by_cases h2 : x.val 2 = 1
     · refine Or.inl ?_
       simp [stereoSphere, h2]
@@ -818,9 +848,8 @@ private lemma singleCrossing_blochLog_of_natDegree_lt {j : ℕ} {f : Polynomial 
   set ν : ℝ → ℝ := fun t ↦ 4 * Real.pi * (1 - Real.exp (2 * t / j)) with hν
   have hode : IsODESolution (fun x ↦ 4 * Real.pi * x - x ^ 2) ((j : ℝ) / 2) ν (Iio 0) := by
     intro t ht
-    have hlt : Real.exp (2 * t / j) < 1 :=
-      Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos (by linarith [mem_Iio.1 ht]) hj)
-    have h1 : 1 - Real.exp (2 * t / j) ≠ 0 := by linarith
+    have h1 : 1 - Real.exp (2 * t / j) ≠ 0 :=
+      (one_sub_exp_two_mul_div_mem_Ioo (Nat.cast_ne_zero.1 hj.ne') ht).1.ne'
     have hd := ((((hasDerivAt_id t).const_mul 2).div_const (j : ℝ)).exp.const_sub 1).const_mul
       (4 * Real.pi)
     refine (hd.congr_deriv ?_).hasDerivWithinAt
@@ -831,12 +860,11 @@ private lemma singleCrossing_blochLog_of_natDegree_lt {j : ℕ} {f : Polynomial 
     ring
   have hνV : ∀ t < 0, ν t ∈ massInterval (vol univ) := by
     intro t ht
-    have hlt : Real.exp (2 * t / j) < 1 :=
-      Real.exp_lt_one_iff.2 (div_neg_of_neg_of_pos (by linarith) hj)
+    have h := one_sub_exp_two_mul_div_mem_Ioo (Nat.cast_ne_zero.1 hj.ne') ht
     have h4 : 0 < 4 * Real.pi := by positivity
-    refine ⟨mul_pos h4 (by linarith), ?_⟩
+    refine ⟨mul_pos h4 h.1, ?_⟩
     rw [huniv, ENNReal.ofReal_lt_ofReal_iff h4]
-    exact mul_lt_of_lt_one_right h4 (by linarith [Real.exp_pos (2 * t / j)])
+    exact mul_lt_of_lt_one_right h4 h.2
   have hcr := IsSuperlevelAdmissible.singleCrossing isoperimetricInequality_sphere_roundMetric
     (half_pos hj) (isSuperlevelAdmissible_blochAmbient hf) hode hνV
   refine SingleCrossing.transfer (k := 4 * Real.pi) (by positivity) hcr
@@ -850,16 +878,13 @@ private lemma singleCrossing_blochLog_of_natDegree_lt {j : ℕ} {f : Polynomial 
   change t ≤ blochAmbient j f x ↔ t ≤ blochLog j f (stereoSphere x)
   rw [blochAmbient_eq_blochLog j f x (sub_ne_zero.2 (Ne.symm hx.1))]
 
-/-- **Theorem 1.2 on the sphere**: the distribution function of `log (|f| / (1 + |z|²)^(j/2))`
-crosses `1 - exp(2t/j)` at most once. -/
-theorem singleCrossing_blochLog {j : ℕ} (hj : j ≠ 0) {f : Polynomial ℂ} (hf : f.natDegree ≤ j)
-    (hf0 : f ≠ 0) :
-    SingleCrossing sphericalMeasure (blochLog j f) (fun t ↦ 1 - Real.exp (2 * t / j)) 0 := by
-  rcases lt_or_eq_of_le hf with hlt | heq
-  · exact singleCrossing_blochLog_of_natDegree_lt hlt hf0
-  -- Reduction: a root of `f` is moved to infinity.
+/-- If `deg f = j ≠ 0`, some element of `SU(2)` moves a root of `f` to infinity: `T f` is a nonzero
+polynomial of degree less than `j`. -/
+theorem exists_natDegree_blochShift_lt {j : ℕ} (hj : j ≠ 0) {f : Polynomial ℂ}
+    (hf : f.natDegree = j) (hf0 : f ≠ 0) : ∃ α β : ℂ, ‖α‖ ^ 2 + ‖β‖ ^ 2 = 1 ∧
+      blochShift j α β f ≠ 0 ∧ (blochShift j α β f).natDegree < j := by
   have hdeg : f.degree ≠ 0 := by
-    rw [Polynomial.degree_eq_natDegree hf0, heq]
+    rw [Polynomial.degree_eq_natDegree hf0, hf]
     exact_mod_cast hj
   obtain ⟨a, ha⟩ := IsAlgClosed.exists_root f hdeg
   set c : ℝ := √(1 + ‖a‖ ^ 2)
@@ -871,22 +896,29 @@ theorem singleCrossing_blochLog {j : ℕ} (hj : j ≠ 0) {f : Polynomial ℂ} (h
     rw [norm_mul, hβn]
     field_simp
     linear_combination -e
-  set g := blochShift j (a * β) β f with hg
-  have hg0 : g ≠ 0 := blochShift_ne_zero hunit hf hf0
-  have hgj : g.natDegree < j := by
-    refine lt_of_le_of_ne (natDegree_blochShift_le _ _ _ _) fun h ↦ ?_
-    apply Polynomial.leadingCoeff_ne_zero.2 hg0
-    rw [Polynomial.leadingCoeff, h, hg, coeff_blochShift_top hf, ha.eq_zero, mul_zero]
+  have hg0 := blochShift_ne_zero hunit hf.le hf0
+  refine ⟨a * β, β, hunit, hg0,
+    lt_of_le_of_ne (natDegree_blochShift_le _ _ _ _) fun h ↦ ?_⟩
+  apply Polynomial.leadingCoeff_ne_zero.2 hg0
+  rw [Polynomial.leadingCoeff, h, coeff_blochShift_top hf.le, ha.eq_zero, mul_zero]
+
+/-- **Theorem 1.2 on the sphere**: the distribution function of `log (|f| / (1 + |z|²)^(j/2))`
+crosses `1 - exp(2t/j)` at most once. -/
+theorem singleCrossing_blochLog {j : ℕ} (hj : j ≠ 0) {f : Polynomial ℂ} (hf : f.natDegree ≤ j)
+    (hf0 : f ≠ 0) :
+    SingleCrossing sphericalMeasure (blochLog j f) (fun t ↦ 1 - Real.exp (2 * t / j)) 0 := by
+  rcases lt_or_eq_of_le hf with hlt | heq
+  · exact singleCrossing_blochLog_of_natDegree_lt hlt hf0
+  obtain ⟨α, β, hunit, hg0, hgj⟩ := exists_natDegree_blochShift_lt hj heq hf0
   have hcr := singleCrossing_blochLog_of_natDegree_lt hgj hg0
   refine SingleCrossing.transfer (k := 1) one_pos (by simpa only [one_mul] using hcr)
     (measurable_blochLog j f).aemeasurable fun t ↦ ?_
-  have hmp := measurePreserving_blochMoebius hunit
-  rw [ENNReal.ofReal_one, one_mul, ← hmp.measure_preimage
+  rw [ENNReal.ofReal_one, one_mul, ← (measurePreserving_blochMoebius hunit).measure_preimage
     (measurableSet_le measurable_const (measurable_blochLog j f)).nullMeasurableSet]
   refine measure_congr ?_
   filter_upwards [blochLog_blochShift_ae hunit hf hf0] with z hz
-  change t ≤ blochLog j g z ↔
-    t ≤ blochLog j f ((a * β * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ (a * β)))
+  change t ≤ blochLog j (blochShift j α β f) z ↔
+    t ≤ blochLog j f ((α * z - starRingEnd ℂ β) / (β * z + starRingEnd ℂ α))
   rw [hz]
 
 end Monotonicity
