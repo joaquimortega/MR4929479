@@ -54,3 +54,6 @@ So each `x` close to `|M|`, `x<|M|`, is `|M|-vol B_ρ`, and `h(x) ≤ C²ρ^{2n-
   The gradient bounds use the two sharp chart lemmas of Tau Ceti `Gradient/Basic`.
 - B2: the constants are `r^{n-1}` for the level integrals and `r^{n+1}` for the solid ones (`r^{2n}` in total),
   and both changes of variables come from one inequality for a Lipschitz map (`setLIntegral_le_mul_comp`).
+- B5, lemma L (`Geometry/LaplacianContinuity.lean`): the alternative route was taken. The Laplacian is read in a chart as `Σ g^{ij}∂_i∂_jF + Σ b_j∂_jF` with `b` continuous (copied from `MR2956935`, `BeurlingLandau/Manifold/Chart.lean`); the Levi-Civita connection is not used.
+- B5, `exists_isMorseC2On_near`: `W` is the interior of `L`; the approximation is asked to be `δ`-close (not `δ/2`), and `Δu ≥ -c` is used only where `w > a+δ` (finding F12).
+- B5, `exists_isODESolution`, `μ(t₁)=|M|`: `b` is explicit, from `∫ x₀/(C(V-y)) dy = x₀/C · log((V-x₀)/(V-b))`.
