@@ -45,3 +45,12 @@ Longer alternative: equality ⇒ for a.e. `r<R`, `|f(0)|^p=avg_r|f|^p`. (If `f(0
 - **singleCrossing**: `M=ℍ`, `τ↦w=discCoordinate I τ`, `ũ=log|f(w(τ))|+(α/p)log(1-|w(τ)|²)`, `1-|w|²=4Im τ/|τ+i|²`. `Δ_ℍ=y²Δ_e`: `ContMDiffRiemannianMetric.laplaceBeltrami_rescale` (Tau Ceti `Riemannian/Hessian/Conformal`) with `g=poincareRiemannianMetric` and factor `y²`; the gradient term has the factor `n-2=0`; the rescaled metric makes `(↑):ℍ→ℂ` a local isometry (`IsLocalRiemannianIsometry.laplaceBeltrami_comp`, `laplaceBeltrami_eq_laplacian`). (`Laplacian/Chart` alone leaves Christoffel terms.) So `Δ_ℍũ=(α/p)y²Δlog y=-α/p`. `h=4πx+x²`, `c=α/p`, `ν̃=4πν`: `-h/(cν̃)=-(p/α)(4π+ν̃)=ν̃'`. Transfer with `k=4π` and C6. (Only `α>0` is needed; for `α ≤ 1` no `f≠0` is integrable.)
 - **exists_eq_discState**, **theorem4_3, 5_4**: as in D3, D4 with `φ_a` (an involution, `f↦(f∘φ_a)·discState a` is an involution up to the constant 1). D1 with `R=1`, `ρ(r)=K(1-r²)^{α-2}/π`.
   NOTEBOOK: misprints of 4.3 (Laplacian `(1-|z|²)²`) and 5.4 (`∫_Ω`, `Ω⊂𝔻`, `(1-|z|²)^{α/p}`).
+
+## Implementation notes
+
+- D1: the rigidity proof is the short one. The integrals are lower integrals throughout.
+- D4, `tendsto_glauberDensity`: the second option, with the entire function
+  `w ↦ f(w) exp(-α z̄ w + α|z|²/2)` and the sub-mean value inequality on discs
+  (`AnalysisToolkit.Complex.LocalEstimates`); no subharmonic weights.
+- D4, 4.2 without continuity: `G` is replaced by the continuous convex function on `[0,1]` which
+  equals `G` on `(0,1)` (values at both ends changed at once), when its value at `0` is `0`.
