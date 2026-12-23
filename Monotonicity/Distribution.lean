@@ -407,7 +407,7 @@ theorem IsSuperlevelAdmissible.le_integral (hiso : IsoperimetricInequality I M h
 
 /-- **Theorem 1.2**, on an open set and above a level: the solution of (1.3) on `[t₁, t₂]` with
 `g(t₂) = μ(t₂)` exists, and `g ≤ μ`. If `M` is compact, its dimension must be at least `2`: on a
-circle the solution reaches the value `|M|` in finite time and stops. -/
+circle the solution can reach the value `|M|` in finite time, and stop. -/
 theorem IsSuperlevelAdmissible.exists_isODESolution (hiso : IsoperimetricInequality I M h)
     (hc : 0 < c) (hdim : CompactSpace M → 2 ≤ finrank ℝ E)
     (hu : IsSuperlevelAdmissible I u U τ c) {t₁ t₂ : ℝ} (h1 : τ < t₁) (h12 : t₁ < t₂)

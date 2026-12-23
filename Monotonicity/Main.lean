@@ -175,7 +175,7 @@ theorem theorem1_3 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
 `(0, F(t₀)]`, the inequality (5.1) holds for every measurable set `Ω`. For `0 < |Ω| < |M|` there is
 equality if and only if `μ = μ₀` and `Ω` is a superlevel set of `u`, up to null sets. For
 `|Ω| = |M|` the same holds with `Ω = M` if `G` is not linear; if `G` is linear, there is equality
-for every `u`. -/
+for every `u` if and only if `Ω = M` up to a null set. -/
 theorem theorem5_1 (hiso : IsoperimetricInequality I M h) (hc : 0 < c)
     (hu : IsSuperlevelAdmissible I u U ⊥ c) (hU : volumeMeasure I M Uᶜ = 0)
     {F G μ₀ : ℝ → ℝ} {t₀ : ℝ} (hF : ContDiff ℝ 1 F)
