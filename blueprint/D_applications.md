@@ -54,3 +54,9 @@ Longer alternative: equality ⇒ for a.e. `r<R`, `|f(0)|^p=avg_r|f|^p`. (If `f(0
   (`AnalysisToolkit.Complex.LocalEstimates`); no subharmonic weights.
 - D4, 4.2 without continuity: `G` is replaced by the continuous convex function on `[0,1]` which
   equals `G` on `(0,1)` (values at both ends changed at once), when its value at `0` is `0`.
+- D5: the bridge `discMeasure = π⁻¹ • hyperbolicArea` is `discMeasure_eq_smul_hyperbolicArea`, and
+  `discMeasure univ = ⊤` (`discMeasure_univ`) comes from the areas of the pseudohyperbolic discs.
+  `Δ_ℍ = y²Δ_e` as in the text, with the flat metric written as `poincareRiemannianMetric`
+  rescaled by `y²`.
+- D5: the distribution function of the coherent states is computed at `a = 0` (a disc) and moved by
+  `φ_a`; the normalization at `a = 0` and `lintegral_weight` by polar coordinates.
