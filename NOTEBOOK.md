@@ -16,7 +16,7 @@ If `n ≥ 2` it does not happen: the complements of small balls in (1.1) give `H
 
 **4. Lemma 3.1 (p. 6): strict inequalities.** Theorem 1.2 gives `μ(t) ≥ μ₀(t)` for `t ≤ t₂`; the strict inequality needs also the uniqueness of the solutions of (1.3).
 
-**5. Theorems 5.1–5.4 (pp. 14–16): equality when `Ω` has full measure and `G` is linear.** If `G(x) = ax` and `|Ω| = |M|`, both sides of (5.1) are equal to `a` for **every** `u`, by the normalization (1.5). So the condition `|u⁻¹([t,∞))| = μ₀(t)` is not necessary for equality. The statement is correct if `|Ω| < |M|`, for every `G`,
+**5. Theorems 5.1–5.4 (pp. 14–16): equality when `Ω` has full measure and `G` is linear.** If `G(x) = ax` and `Ω = M` up to a null set, both sides of (5.1) are equal to `a` for **every** `u`, by the normalization (1.5). So the condition `|u⁻¹([t,∞))| = μ₀(t)` is not necessary for equality. The statement is correct if `|Ω| < |M|`, for every `G`,
 and if `|Ω| = |M|` for `G` not linear. In the proof, the limit of `ϕ` at `|M|` is `≥ 0`, and `> 0` only if `G` is not linear; the lower limit of the integral in the last display must be `-∞`. The formal statements contain the three cases.
 
 **6. Section 4.2 and Theorem 5.3: the constant.** `∫_ℂ exp(-pα|z|²/2) dA = 2π/(pα)`, so the normalization that gives norm 1 to the coherent states is `pα/(2π)`, not `pα/π`; in the proof, `F(t) = (pα/2π)eᵖᵗ` is correct. The first display of 4.2 has the weight `e^{-α|z|²}`, for which `pα/π` is right; the weight used in the rest of the section is `e^{-α|z|²/2}`, and the constant was not changed with it.
@@ -27,7 +27,7 @@ and if `|Ω| = |M|` for `G` not linear. In the proof, the limit of `ϕ` at `|M|`
 
 **9. Theorem 5.4.** The integral in (5.6) is over `Ω`, `Ω ⊂ 𝔻`, and the superlevel sets are those of `|f(z)|(1-|z|²)^(α/p)`.
 
-**10. The comments on (4.2) and on Theorem 5.2.** The equality in (4.2) characterizes the coherent states for `p < q`, not for `p = q`. The functions `c z^j` also give equality, and they are not multiples of `K_j(·,w)` with `w ∈ ℂ` (they correspond to `w = ∞`). In Theorem 5.2 the superlevel sets are spherical caps; in `ℂ` such a set can be the exterior of a disc or a half-plane (`f = z^j`).
+**10. The comments on (4.2) and on Theorem 5.2.** The equality in (4.2) characterizes the coherent states for `p < q`, not for `p = q`. The functions `c z^j` also give equality, and they are not multiples of `K_j(·,w)` with `w ∈ ℂ` (they correspond to `w = ∞`). In Theorem 5.2 the superlevel sets are spherical caps; in `ℂ` such a set can be the exterior of a disc (for `f = z^j`) or a half-plane.
 
 **11. Misprints.** Appendix: "`u` is locally absolutely continuous" should be `μ`. 4.2: "Wehrt". 4.3: "straitforward". Theorem 5.3: "up a unimodular factor".
 
@@ -35,6 +35,11 @@ and if `|Ω| = |M|` for `G` not linear. In the proof, the limit of `ϕ` at `|M|`
 
 - **Remarks 1.4 and 2.1** are included in the formal theorems, which are stated for a function of class `C²` on an open set `U`, above a level `τ`.
 - **Values in `[-∞,∞]`.** The integrals of (1.6), (4.4) and (4.6) can be `-∞`. In Lean `extIntegral` is the integral of the positive part minus that of the negative part, in `[-∞,∞]`.
+- **Volume and Laplacian.** The volume is the `n`-dimensional Hausdorff measure of the Riemannian distance, normalized as in Euclidean space, and `Δ` is the trace of the Levi-Civita derivative of the gradient. `Geometry/Bridge.lean` proves that they are the Riemannian volume and the Laplace–Beltrami operator of Tau Ceti. In this way the statements use Mathlib only.
+  The isoperimetric inequalities of the sphere and of the half-plane are stated for every Riemannian structure with the given inner product; there is exactly one.
+- **Range of the theorems.** The dimension is at least 1. The inequality (1.1) is assumed only for `0 < |A| < |M|`. In Theorems 1.3 and 5.1 `F` is only of class `C¹`, and `μ₀ < |M|` is a hypothesis. Theorem 5.1 is proved also in the situation of Remark 1.4, if `|M ∖ U| = 0`.
+  In Theorems 4.1 and 5.2 `j ≥ 1`: for `j = 0` the normalized functions are the constants of modulus 1, and the only coherent state is 1.
+- **Coherent states are competitors.** That they are normalized and belong to the spaces is stated and proved separately (`blochNorm_blochState`, `isGlauberNormalized_glauberState`, `isDiscNormalized_discState` and others). This confirms the constant of entry 6.
 - **Hypersurface measure.** `|∂A|` is the `(n-1)`-dimensional Hausdorff measure of the Riemannian distance, normalized as in Euclidean space.
 - **Radii.** The paper uses the sphere of area 1 and the hyperbolic plane with measure `dxdy/(π(1-|z|²)²)`. In Lean the geometric part is for the unit sphere and the upper half-plane of curvature `-1`; the areas differ by the factor `4π`.
 - **Theorem 4.1, (4.2).** The contractive inequality is proved for all `0 < p < q`, with the case of equality; the paper states it for `1 ≤ p ≤ q`.

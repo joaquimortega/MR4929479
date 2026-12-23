@@ -60,7 +60,8 @@ noncomputable def volumeMeasure [IsManifold I 1 M] [T3Space M]
 
 /-- The `(n - 1)`-dimensional Hausdorff measure on a Riemannian manifold of dimension `n`, for the
 Riemannian distance. It is normalized as in Euclidean space: on a smooth hypersurface it is the
-Riemannian area. For `n = 1` it is the counting measure, and for `n = 2` the length. -/
+Riemannian area. For `n = 1` it is the counting measure, and for `n = 2` the length. It is used only
+for `n ≥ 1`. -/
 noncomputable def hypersurfaceMeasure [IsManifold I 1 M] [T3Space M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
@@ -80,7 +81,7 @@ noncomputable def riemannianGradient [IsManifold I 1 M]
   (InnerProductSpace.toDual ℝ (TangentSpace I x)).symm (mvfderiv I u x)
 
 /-- **The Laplace–Beltrami operator** `Δu = div ∇u`: the trace of the Levi-Civita covariant
-derivative of the gradient of `u`. -/
+derivative of the gradient of `u`. It is `0` where `∇u` is not differentiable. -/
 noncomputable def laplacian [IsManifold I 2 M]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
     [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
@@ -154,8 +155,8 @@ def IsODESolution (h : ℝ → ℝ) (c : ℝ) (g : ℝ → ℝ) (s : Set ℝ) : 
 /-! ### Integrals with values in `[-∞, ∞]` -/
 
 /-- The integral `∫ f⁺ - ∫ f⁻` of a real function, with values in `[-∞, ∞]`. In the theorems of this
-project the first part is finite, see `SingleCrossing.extIntegral_ne_top`. (If both parts are
-infinite, the value is `-∞`.) -/
+project the first part is finite, see `SingleCrossing.extIntegral_ne_top` in
+`Monotonicity/Crossing.lean`. (If both parts are infinite, the value is `-∞`.) -/
 noncomputable def extIntegral {X : Type*} [MeasurableSpace X] (m : Measure X) (f : X → ℝ) :
     EReal :=
   ((∫⁻ x, ENNReal.ofReal (f x) ∂m : ℝ≥0∞) : EReal) -
