@@ -48,3 +48,6 @@ Riemannian distance of `ℂ` = Euclidean (`IsRiemannianManifold` instance of Mat
 * C2, C4: proved as written. Closedness of the family is obtained from semicontinuity of the measures in
   `NonemptyCompacts` (no sequences). `thickening_ofRiemannianMetric` is in `Isoperimetric/Thickening.lean`
   (for `ℂ` and `ℍ`).
+* C6: proved as written. The reflection is `h ∘ (z ↦ 1/z̄) ∘ h⁻¹` with `h ∈ GL(2,ℝ)`; `dist_le` uses
+  `|1 - a b̄|² - |a - b|² = (1-|a|²)(1-|b|²)`. The disc measure of a disc uses the polar coordinates of
+  `AnalysisToolkit.Complex.Polar`. Doubling is shown with `sinh (3a) = 3 sinh a + 4 sinh³ a`.
