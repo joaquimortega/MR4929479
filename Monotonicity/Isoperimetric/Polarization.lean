@@ -12,7 +12,15 @@ public import Monotonicity.Defs
 
 Two-point symmetrization in a metric space with enough reflections: among the compact sets of given
 measure, the balls have the smallest `ε`-neighbourhoods. The sphere, the plane and the hyperbolic
-plane have these reflections.
+plane have these reflections. This replaces the references of the paper for the isoperimetric
+inequalities of the three model surfaces.
+
+The proof is a compactness argument: among the compact sets in a large ball with measure at least
+`m A` and with an `ε`-neighbourhood no larger than that of `A`, one maximizes the integral of a
+weight that decreases with the distance to the centre; a maximizer contains the ball, since
+otherwise a polarization increases that integral.
+
+The file also has the facts on reflections and geodesics that the three model surfaces share.
 -/
 
 @[expose] public section
@@ -22,17 +30,92 @@ open scoped ContDiff ENNReal Topology Manifold
 
 namespace Monotonicity
 
+/-! ### Tools for the model surfaces -/
+
+/-- The reflection in the hyperplane orthogonal to `e` changes the sign of the product with `e`. -/
+theorem inner_reflection_orthogonal_singleton {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (e x : F) :
+    inner ℝ ((ℝ ∙ e)ᗮ.reflection x) e = -inner ℝ x e := by
+  have h := (ℝ ∙ e)ᗮ.reflection.inner_map_map x e
+  rw [Submodule.reflection_orthogonalComplement_singleton_eq_neg, inner_neg_right] at h
+  linarith
+
+/-- If `z` and `w` are on the same side of the hyperplane orthogonal to `e`, then `z` has a smaller
+product with the mirror image of `w` than with `w`. -/
+theorem inner_reflection_orthogonal_singleton_le {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {e z w : F} (hz : 0 ≤ inner ℝ z e) (hw : 0 ≤ inner ℝ w e) :
+    inner ℝ z ((ℝ ∙ e)ᗮ.reflection w) ≤ inner ℝ z w := by
+  have hRw : (ℝ ∙ e)ᗮ.reflection w = w - (2 * inner ℝ e w / ‖e‖ ^ 2) • e := by
+    rw [Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply,
+      RCLike.ofReal_real_eq_id, id_eq, neg_sub]
+    module
+  rw [hRw, inner_sub_right, real_inner_smul_right, real_inner_comm w e]
+  have : 0 ≤ 2 * inner ℝ w e / ‖e‖ ^ 2 * inner ℝ z e := by positivity
+  linarith
+
+/-- If every point `x` of the ball of radius `r + ε` is joined to the centre by points at all
+intermediate distances, then this ball lies in the `ε`-neighbourhood of the ball of radius `r`. -/
+theorem ball_add_subset_thickening_of_segments {X : Type*} [PseudoMetricSpace X] {o : X} {r ε : ℝ}
+    (hr : 0 < r) (hε : 0 < ε)
+    (h : ∀ x ∈ Metric.ball o (r + ε), ∀ t ∈ Icc 0 (dist o x),
+      ∃ y, dist o y ≤ t ∧ dist y x ≤ dist o x - t) :
+    Metric.ball o (r + ε) ⊆ Metric.thickening ε (Metric.ball o r) := by
+  intro x hx
+  have hxo : dist o x < r + ε := Metric.mem_ball'.1 hx
+  have hrε : 0 < r + ε := add_pos hr hε
+  set d := dist o x
+  have hd0 : 0 ≤ d := dist_nonneg
+  set t := d * r / (r + ε) with ht
+  have ht0 : 0 ≤ t := by positivity
+  have htr : t < r := by
+    rw [ht, div_lt_iff₀ hrε, mul_comm r]
+    exact mul_lt_mul_of_pos_right hxo hr
+  have htd : t ≤ d := by
+    rw [ht, div_le_iff₀ hrε]
+    exact mul_le_mul_of_nonneg_left (by linarith) hd0
+  have hdt : d - t < ε := by
+    have h1 : d - t = d * ε / (r + ε) := by
+      rw [ht]
+      field_simp
+      ring
+    rw [h1, div_lt_iff₀ hrε, mul_comm ε]
+    exact mul_lt_mul_of_pos_right hxo hε
+  obtain ⟨y, hoy, hyx⟩ := h x hx t ⟨ht0, htd⟩
+  refine Metric.mem_thickening_iff.2 ⟨y, Metric.mem_ball'.2 (hoy.trans_lt htr), ?_⟩
+  rw [dist_comm]
+  exact hyx.trans_lt hdt
+
+/-- A measure for which tripling the radius of a small ball multiplies the measure at most by a
+constant is uniformly locally doubling. -/
+theorem isUnifLocDoublingMeasure_of_ball_three_mul {X : Type*} [PseudoMetricSpace X]
+    [MeasurableSpace X] {m : Measure X} (C : NNReal)
+    (h : ∀ ε ∈ Ioo (0 : ℝ) 1, ∀ x, m (Metric.ball x (3 * ε)) ≤ C * m (Metric.ball x ε)) :
+    IsUnifLocDoublingMeasure m := by
+  refine ⟨⟨C, ?_⟩⟩
+  filter_upwards [Ioo_mem_nhdsGT (one_pos (α := ℝ))] with ε hε x
+  refine (measure_mono (Metric.closedBall_subset_ball (by linarith [hε.1]))).trans
+    ((h ε hε x).trans ?_)
+  exact mul_le_mul_right (measure_mono Metric.ball_subset_closedBall) _
+
+/-! ### Reflections and polarization -/
+
 variable {X : Type*} [MetricSpace X] [MeasurableSpace X] [BorelSpace X] {m : Measure X}
 
 /-- `σ` is a reflection of `X` that preserves the measure `m`, and `s` is a function that is
 positive on one side of its mirror and negative on the other. Two points on the same side are nearer
 to each other than to their mirror images. -/
 structure IsReflection (m : Measure X) (σ : X → X) (s : X → ℝ) : Prop where
+  /-- `σ` preserves distances. -/
   isometry : Isometry σ
+  /-- `σ` is its own inverse. -/
   involutive : Function.Involutive σ
+  /-- `σ` preserves the measure. -/
   measurePreserving : MeasurePreserving σ m m
+  /-- The side function is continuous. -/
   continuous : Continuous s
+  /-- `σ` exchanges the two sides of the mirror. -/
   apply_reflection : ∀ x, s (σ x) = -s x
+  /-- Two points on the same side are nearer to each other than to their mirror images. -/
   dist_le : ∀ x y, 0 ≤ s x → 0 ≤ s y → dist x y ≤ dist x (σ y)
 
 /-- The polarization (two-point symmetrization) of a set. -/

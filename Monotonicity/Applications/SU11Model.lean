@@ -19,6 +19,13 @@ import TauCeti.Geometry.Manifold.Riemannian.Hessian.Isometry
 
 The automorphisms of the disc, and Theorem 1.2 on the hyperbolic plane for the function
 `log (|f(z)| (1 - |z|²)^(α/p))`.
+
+The hyperbolic measure of the disc is the area of the upper half-plane divided by `4π`, so the
+crossing property is proved on the upper half-plane, where the isoperimetric inequality is known,
+and moved to the disc. Away from the zeros of `f` the Laplacian of the function is the constant
+`-α/p`, and its superlevel sets are compact because a normalized function is small near the boundary
+(a mean value estimate on a pseudohyperbolic disc). As in the paper the measure is `π⁻¹ (1 - |z|²)⁻²
+dx dy`, but the curvature used in the proof is `-1`.
 -/
 
 @[expose] public section
@@ -80,36 +87,20 @@ theorem measurePreserving_discInvolution {a : ℂ} (ha : ‖a‖ < 1) :
       discMeasure := by
   have h := (AnalysisToolkit.measurePreserving_discInvolution ha).smul_measure
     (ENNReal.ofReal Real.pi⁻¹)
-  rw [← discMeasure_eq_smul_hyperbolicArea] at h
-  have he : AnalysisToolkit.discInvolution a =
-      fun z : ℂ ↦ (a - z) / (1 - starRingEnd ℂ a * z) := by
-    funext z
-    rw [AnalysisToolkit.discInvolution_eq_neg, ← neg_div, neg_sub]
-  rwa [he] at h
-
-/-- The denominator of the automorphisms of the disc does not vanish in the disc. -/
-theorem one_sub_conj_mul_ne_zero {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
-    1 - conj a * z ≠ 0 := by
-  refine sub_ne_zero.2 fun h ↦ ?_
-  have h1 := congrArg norm h
-  rw [norm_one, norm_mul, Complex.norm_conj] at h1
-  exact ((mul_le_of_le_one_right (norm_nonneg a) hz.le).trans_lt ha).ne' h1
-
-/-- `1 - |z|²` is positive in the disc. -/
-theorem one_sub_norm_sq_pos {z : ℂ} (hz : ‖z‖ < 1) : 0 < 1 - ‖z‖ ^ 2 :=
-  sub_pos.2 (pow_lt_one₀ (norm_nonneg z) hz two_ne_zero)
+  rwa [← discMeasure_eq_smul_hyperbolicArea] at h
 
 /-- The density of `z ↦ f(φ(z)) discState a z` is the density of `f` at `φ(z)`, for the
 automorphism `φ(z) = (a - z) / (1 - conj a z)`. -/
 theorem discDensity_comp_mul_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
     discDensity α p (fun z ↦ f ((a - z) / (1 - starRingEnd ℂ a * z)) * discState α p a z) z =
       discDensity α p f ((a - z) / (1 - starRingEnd ℂ a * z)) := by
-  have hne := one_sub_conj_mul_ne_zero ha hz
+  have hne := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz.le ha
   have hD : 0 < ‖1 - conj a * z‖ := norm_pos_iff.2 hne
-  have hA := one_sub_norm_sq_pos ha
-  have hZ := one_sub_norm_sq_pos hz
-  have hφ := AnalysisToolkit.one_sub_norm_sq_discInvolution (a := a) (z := z) hne
-  rw [AnalysisToolkit.discInvolution_eq_neg, ← neg_div, neg_sub] at hφ
+  have hA := one_sub_sq_norm_pos_of_norm_lt_one ha
+  have hZ := one_sub_sq_norm_pos_of_norm_lt_one hz
+  have hφ : 1 - ‖(a - z) / (1 - conj a * z)‖ ^ 2 =
+      (1 - ‖a‖ ^ 2) * (1 - ‖z‖ ^ 2) / ‖1 - conj a * z‖ ^ 2 :=
+    AnalysisToolkit.one_sub_norm_sq_discInvolution hne
   have hs : ‖discState α p a z‖ ^ p = (1 - ‖a‖ ^ 2) ^ α / (‖1 - conj a * z‖ ^ 2) ^ α := by
     rw [discState, norm_div, Complex.norm_cpow_real, Complex.norm_of_nonneg
       (Real.rpow_nonneg hA.le _), Real.div_rpow (Real.rpow_nonneg hA.le _)
@@ -123,7 +114,7 @@ theorem discDensity_comp_mul_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 
 /-! ### Decay at the boundary -/
 
 /-- The coherent states are holomorphic in the disc. -/
-theorem differentiableOn_discState_of_norm_lt_one (α p : ℝ) {a : ℂ} (ha : ‖a‖ < 1) :
+theorem differentiableOn_discState (α p : ℝ) {a : ℂ} (ha : ‖a‖ < 1) :
     DifferentiableOn ℂ (discState α p a) (ball 0 1) := by
   intro z hz
   have hz' := mem_ball_zero_iff.1 hz
@@ -136,19 +127,20 @@ theorem differentiableOn_discState_of_norm_lt_one (α p : ℝ) {a : ℂ} (ha : �
   have h2 : DifferentiableAt ℂ (fun z ↦ (1 - conj a * z) ^ ((2 * α / p : ℝ) : ℂ)) z :=
     DifferentiableAt.cpow (by fun_prop) (differentiableAt_const _) h1
   refine ((differentiableAt_const _).div h2 ?_).differentiableWithinAt
-  exact (Complex.cpow_ne_zero_iff.2 (Or.inl (one_sub_conj_mul_ne_zero ha hz')))
+  exact Complex.cpow_ne_zero_iff.2
+    (Or.inl (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz'.le ha))
 
 /-- The density of a holomorphic function is continuous in the disc. -/
 theorem continuousOn_discDensity (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 1)) :
     ContinuousOn (discDensity α p f) (ball 0 1) := by
   refine (hf.continuousOn.norm.rpow_const fun _ _ ↦ Or.inr hp.le).mul
     (ContinuousOn.rpow_const (by fun_prop) fun z hz ↦ Or.inl ?_)
-  exact (one_sub_norm_sq_pos (mem_ball_zero_iff.1 hz)).ne'
+  exact (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).ne'
 
 /-- The density is nonnegative in the disc. -/
 theorem discDensity_nonneg_of_norm_lt {z : ℂ} (hz : ‖z‖ < 1) : 0 ≤ discDensity α p f z :=
   mul_nonneg (Real.rpow_nonneg (norm_nonneg _) _)
-    (Real.rpow_nonneg (one_sub_norm_sq_pos hz).le _)
+    (Real.rpow_nonneg (one_sub_sq_norm_pos_of_norm_lt_one hz).le _)
 
 /-- The hyperbolic measure is carried by the disc. -/
 theorem ae_norm_lt_one_discMeasure : ∀ᵐ z ∂discMeasure, ‖z‖ < 1 :=
@@ -163,15 +155,13 @@ private lemma ofReal_discDensity_le (hp : 0 < p) (hf : DifferentiableOn ℂ f (b
       ∫⁻ w in AnalysisToolkit.discInvolution a '' ball 0 (1 / 2),
         ENNReal.ofReal (discDensity α p f w) ∂discMeasure := by
   set φ : ℂ → ℂ := fun z ↦ (a - z) / (1 - starRingEnd ℂ a * z) with hφ
-  have hφe : AnalysisToolkit.discInvolution a = φ := by
-    funext z
-    rw [AnalysisToolkit.discInvolution_eq_neg, hφ, ← neg_div, neg_sub]
+  have hφe : AnalysisToolkit.discInvolution a = φ := rfl
   rw [hφe]
   set g : ℂ → ℂ := fun z ↦ f (φ z) * discState α p a z with hg
   set c : ℝ := min 1 ((3 / 4) ^ α)
   have hc0 : 0 < c := lt_min one_pos (Real.rpow_pos_of_pos (by norm_num) _)
   have hgd : DifferentiableOn ℂ g (ball 0 1) := by
-    refine DifferentiableOn.mul ?_ (differentiableOn_discState_of_norm_lt_one α p ha)
+    refine DifferentiableOn.mul ?_ (differentiableOn_discState α p ha)
     refine hf.comp ?_ ?_
     · exact hφe ▸ AnalysisToolkit.differentiableOn_discInvolution ha
     · exact hφe ▸ AnalysisToolkit.mapsTo_discInvolution ha
@@ -197,7 +187,7 @@ private lemma ofReal_discDensity_le (hp : 0 < p) (hf : DifferentiableOn ℂ f (b
     refine setLIntegral_mono' measurableSet_ball fun w hw ↦ ?_
     have hwh : ‖w‖ < 1 / 2 := mem_ball_zero_iff.1 hw
     have hw1 : ‖w‖ < 1 := hwh.trans (by norm_num)
-    have hZ := one_sub_norm_sq_pos hw1
+    have hZ := one_sub_sq_norm_pos_of_norm_lt_one hw1
     have hZ1 : 1 - ‖w‖ ^ 2 ≤ 1 := sub_le_self _ (sq_nonneg _)
     have hZ34 : 3 / 4 ≤ 1 - ‖w‖ ^ 2 := by
       nlinarith [norm_nonneg w]
@@ -276,7 +266,7 @@ theorem isCompact_setOf_le_discDensity (hp : 0 < p)
   have hTi : ⋂ n, T n = ∅ := by
     refine eq_empty_of_forall_notMem fun w hw ↦ ?_
     rw [mem_iInter] at hw
-    have hw1 := one_sub_norm_sq_pos (mem_ball_zero_iff.1 (hw 0).1)
+    have hw1 := one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 (hw 0).1)
     obtain ⟨n, hn⟩ := exists_nat_one_div_lt hw1
     exact lt_asymm hn (hw n).2
   have hlim := tendsto_measure_iInter_atTop (μ := ν) (fun n ↦ (hTm n).nullMeasurableSet) hTa
@@ -341,11 +331,12 @@ theorem ae_ne_zero_discMeasure (hf : DifferentiableOn ℂ f (ball 0 1))
 theorem discDensity_eq_exp (hp : p ≠ 0) {z : ℂ} (hz : ‖z‖ < 1) (hfz : f z ≠ 0) :
     discDensity α p f z = Real.exp (p * discLog α p f z) := by
   have h0 : 0 < ‖f z‖ := norm_pos_iff.2 hfz
-  have hZ := one_sub_norm_sq_pos hz
+  have hZ := one_sub_sq_norm_pos_of_norm_lt_one hz
   rw [discDensity, discLog, Real.rpow_def_of_pos h0, Real.rpow_def_of_pos hZ, ← Real.exp_add]
   congr 1
   field_simp
 
+/-- The Euclidean Laplacian of `log y` is `-1/y²`. -/
 private lemma laplacian_log_im {z : ℂ} (hz : 0 < z.im) :
     ContDiffAt ℝ 2 (fun w : ℂ ↦ Real.log w.im) z ∧
       Δ (fun w : ℂ ↦ Real.log w.im) z = -(z.im ^ 2)⁻¹ := by
@@ -375,18 +366,21 @@ private noncomputable def halfPlaneLog (α p : ℝ) (f : ℂ → ℂ) (z : ℂ) 
   Real.log ‖f ((z - Complex.I) / (z + Complex.I))‖ +
     α / p * Real.log (4 * z.im / ‖z + Complex.I‖ ^ 2)
 
+/-- `z + i ≠ 0` in the upper half-plane. -/
 private lemma add_I_ne_zero {z : ℂ} (hz : 0 < z.im) : z + Complex.I ≠ 0 := by
   intro h
   have := congrArg Complex.im h
   simp only [Complex.add_im, Complex.I_im, Complex.zero_im] at this
   linarith
 
+/-- The Cayley transform maps the upper half-plane into the disc. -/
 private lemma norm_cayley_lt_one {z : ℂ} (hz : 0 < z.im) :
     ‖(z - Complex.I) / (z + Complex.I)‖ < 1 := by
   have h := UpperHalfPlane.norm_discCoordinate_lt_one UpperHalfPlane.I ⟨z, hz⟩
   rwa [UpperHalfPlane.discCoordinate_def, UpperHalfPlane.coe_I, Complex.conj_I,
     sub_neg_eq_add] at h
 
+/-- `1 - |w|²` for the Cayley transform `w` of `z`. -/
 private lemma one_sub_norm_sq_cayley {z : ℂ} (hz : 0 < z.im) :
     1 - ‖(z - Complex.I) / (z + Complex.I)‖ ^ 2 = 4 * z.im / ‖z + Complex.I‖ ^ 2 := by
   have h0 : ‖z + Complex.I‖ ^ 2 ≠ 0 :=
@@ -397,6 +391,7 @@ private lemma one_sub_norm_sq_cayley {z : ℂ} (hz : 0 < z.im) :
     Complex.sub_re, Complex.sub_im, Complex.I_re, Complex.I_im]
   ring
 
+/-- `discLog` read in the upper half-plane is `halfPlaneLog`. -/
 private lemma discLog_discCoordinate (τ : ℍ) :
     discLog α p f (UpperHalfPlane.discCoordinate UpperHalfPlane.I τ) =
       halfPlaneLog α p f τ := by
@@ -445,9 +440,11 @@ private lemma laplacian_halfPlaneLog (hf : DifferentiableOn ℂ f (ball 0 1)) {z
     h1.2.eq_of_nhds, h2.2.eq_of_nhds, h3.2]
   simp [laplacian_const]
 
+/-- The inclusion of the upper half-plane in `ℂ` is smooth as a map of real manifolds. -/
 private lemma contMDiff_coe_real : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ UpperHalfPlane.coe :=
   fun _ ↦ contMDiffAt_extChartAt
 
+/-- The conformal factor `y²` is smooth. -/
 private lemma contMDiff_im_sq : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ) ∞ fun τ : ℍ ↦ τ.im ^ 2 :=
   fun τ ↦ (Complex.imCLM.contMDiff.contMDiffAt.comp τ (contMDiff_coe_real τ)).pow 2
 
@@ -509,6 +506,8 @@ private lemma laplaceBeltrami_comp_coe {V : ℂ → ℝ} {τ : ℍ} (hV : ContDi
   rw [h3] at h
   rw [h, ← mul_assoc, mul_inv_cancel₀ (hpos τ).ne', one_mul]
 
+/-- The function `discLog`, read in the upper half-plane, satisfies the hypotheses of the crossing
+theorem away from the zeros of `f`, with `Δu = -α/p`. -/
 private lemma isSuperlevelAdmissible_discLog (hp : 0 < p)
     (hf : DifferentiableOn ℂ f (ball 0 1)) (hint : Integrable (discDensity α p f) discMeasure) :
     IsSuperlevelAdmissible 𝓘(ℝ, ℂ)
@@ -592,7 +591,6 @@ theorem singleCrossing_discLog (hα : 0 < α) (hp : 0 < p)
     have := hp.ne'
     simp only [id_eq]
     set e := Real.exp (-p * t / α)
-    have := Real.pi_ne_zero
     field_simp
     ring
   have hcr := hadm.singleCrossing isoperimetricInequality_upperHalfPlane_poincare

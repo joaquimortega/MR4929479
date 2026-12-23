@@ -59,7 +59,7 @@ structure GraphChart (A : Set M) (η : ℝ≥0) where
 variable {I}
 
 /-- On the boundary of `{ρ < 0}` the function `ρ` vanishes. -/
-theorem eq_zero_of_mem_frontier {X : Type*} [TopologicalSpace X] {A W : Set X} {ρ : X → ℝ}
+private theorem eq_zero_of_mem_frontier {X : Type*} [TopologicalSpace X] {A W : Set X} {ρ : X → ℝ}
     (hA : IsOpen A) (hW : IsOpen W) (hρ : ContinuousOn ρ W) (heq : A ∩ W = {x ∈ W | ρ x < 0})
     {x : X} (hxW : x ∈ W) (hx : x ∈ frontier A) : ρ x = 0 := by
   have hxA : x ∉ A := fun h ↦ hx.2 (hA.interior_eq.symm ▸ h)

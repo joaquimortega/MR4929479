@@ -6,6 +6,7 @@ Authors: Joaquim Ortega-Cerdà
 module
 
 public import Monotonicity.Isoperimetric.Minkowski.GraphChart
+import TauCeti.MeasureTheory.Measure.Haar.Lipschitz
 
 /-!
 # One piece of a smooth boundary
@@ -20,18 +21,6 @@ open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
 open scoped ContDiff ENNReal NNReal Topology Manifold
 
 namespace Monotonicity
-
-/-- A map which is `K`-Lipschitz on `s` multiplies the `d`-dimensional Euclidean Hausdorff measure
-of `s` by at most `K ^ d`. -/
-theorem euclideanHausdorffMeasure_image_le_of_lipschitzOnWith {X Y : Type*} [EMetricSpace X]
-    [MeasurableSpace X] [BorelSpace X] [EMetricSpace Y] [MeasurableSpace Y] [BorelSpace Y]
-    {K : ℝ≥0} {f : X → Y} {s : Set X} (h : LipschitzOnWith K f s) (d : ℕ) :
-    μHE[d] (f '' s) ≤ (K : ℝ≥0∞) ^ d * μHE[d] s := by
-  simp only [Measure.euclideanHausdorffMeasure_def, smul_apply]
-  have := h.hausdorffMeasure_image_le (d := d) d.cast_nonneg
-  rw [ENNReal.rpow_natCast] at this
-  rw [ENNReal.smul_def, ENNReal.smul_def, smul_eq_mul, smul_eq_mul, mul_left_comm]
-  gcongr
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
@@ -256,8 +245,8 @@ theorem eventually_volume_le [Nontrivial E] [MeasurableSpace M] [BorelSpace M] (
     ring
   rw [riemannianVolume_eq_euclideanHausdorffMeasure I M]
   refine (measure_mono hcover).trans ?_
-  refine (euclideanHausdorffMeasure_image_le_of_lipschitzOnWith
-    (Φ.lipschitz_symm.mono inter_subset_right) _).trans ?_
+  refine ((Φ.lipschitz_symm.mono inter_subset_right).euclideanHausdorffMeasure_image_le
+    _).trans ?_
   refine (mul_le_mul_right (measure_mono inter_subset_left) _).trans_eq ?_
   rw [hG, hconst, pow_add]
   ring
@@ -287,7 +276,7 @@ theorem volume_proj_le [MeasurableSpace M] [BorelSpace M] (hη : η < 1) {s : �
     fun x hx ↦ (Φ.mem_box hη hs (hK hx).2).1)
   rw [one_mul] at h
   rw [← EuclideanSpace.euclideanHausdorffMeasure_eq_volume]
-  exact euclideanHausdorffMeasure_image_le_of_lipschitzOnWith h _
+  exact h.euclideanHausdorffMeasure_image_le _
 
 end GraphChart
 

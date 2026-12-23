@@ -11,6 +11,10 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.InnerProductSpace
 
 /-!
 # The isoperimetric inequality of the plane
+
+The reflections in the perpendicular bisectors preserve the area, so discs have the smallest
+neighbourhoods (`measure_thickening_ball_le`), and the inequality follows from the growth of the
+area of a disc. The paper quotes the inequality.
 -/
 
 @[expose] public section
@@ -27,7 +31,7 @@ private theorem exists_isReflection_complex (x y : ℂ) (hxy : x ≠ y) :
     ∃ σ s, IsReflection (volume : Measure ℂ) σ s ∧ σ x = y ∧ 0 < s x := by
   set e := x - y with he
   set c := midpoint ℝ x y with hc
-  set R := (ℝ ∙ e)ᗮ.reflection with hR
+  set R := (ℝ ∙ e)ᗮ.reflection
   have he0 : e ≠ 0 := sub_ne_zero.2 hxy
   have hRe : R e = -e := Submodule.reflection_orthogonalComplement_singleton_eq_neg e
   have hRR : ∀ z, R (R z) = z := fun z ↦ Submodule.reflection_reflection _ z
@@ -46,19 +50,11 @@ private theorem exists_isReflection_complex (x y : ℂ) (hxy : x ≠ y) :
       (R.measurePreserving.comp (measurePreserving_sub_right volume c))
   · fun_prop
   · intro z
-    have h := R.inner_map_map (z - c) e
-    rw [hRe, inner_neg_right] at h
     simp only [add_sub_cancel_right]
-    linarith
+    exact inner_reflection_orthogonal_singleton e (z - c)
   · intro z w hz hw
-    have hRw : R (w - c) = w - c - (2 * inner ℝ e (w - c) / ‖e‖ ^ 2) • e := by
-      rw [hR, Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply,
-        RCLike.ofReal_real_eq_id, id_eq, neg_sub]
-      module
-    have h1 : inner ℝ (z - c) (R (w - c)) ≤ inner ℝ (z - c) (w - c) := by
-      rw [hRw, inner_sub_right, real_inner_smul_right, real_inner_comm (w - c) e]
-      have : 0 ≤ 2 * inner ℝ (w - c) e / ‖e‖ ^ 2 * inner ℝ (z - c) e := by positivity
-      linarith
+    have h1 : inner ℝ (z - c) (R (w - c)) ≤ inner ℝ (z - c) (w - c) :=
+      inner_reflection_orthogonal_singleton_le hz hw
     have h2 : dist z w = ‖(z - c) - (w - c)‖ := by rw [dist_eq_norm, sub_sub_sub_cancel_right]
     have h3 : dist z (R (w - c) + c) = ‖(z - c) - R (w - c)‖ := by
       rw [dist_eq_norm, sub_add_eq_sub_sub_swap]

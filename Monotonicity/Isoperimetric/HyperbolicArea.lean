@@ -17,6 +17,9 @@ import AnalysisToolkit.Complex.Polar
 
 The area of the upper half-plane is `4π` times the hyperbolic measure of the disc, and the
 hyperbolic disc of radius `r` has area `2π (cosh r - 1)`.
+
+The first is a change of variables with the inverse Cayley transform; the second is an integral in
+polar coordinates for the disc centred at `i`, moved by the isometries.
 -/
 
 @[expose] public section
@@ -100,7 +103,9 @@ private theorem volume_preimage_discCoordinate {s : Set ℂ} (hs : MeasurableSet
     rw [← Complex.normSq_eq_norm_sq, ← Complex.normSq_eq_norm_sq, hφ]
     simp only [UpperHalfPlane.coe_I, Complex.conj_I, Complex.div_im, ← sub_div]
     congr 1
-    simp [Complex.normSq_apply]
+    simp only [neg_mul, sub_neg_eq_add, Complex.add_im, Complex.I_im, Complex.mul_im, Complex.I_re,
+      zero_mul, one_mul, zero_add, Complex.sub_re, Complex.one_re, Complex.add_re, Complex.mul_re,
+      zero_sub, Complex.sub_im, Complex.one_im, mul_neg, neg_neg, Complex.normSq_apply]
     ring
   have him0 : 0 < (φ w).im := by
     rw [him]

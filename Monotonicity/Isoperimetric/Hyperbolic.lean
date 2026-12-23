@@ -9,12 +9,15 @@ public import Monotonicity.Isoperimetric.Model
 public import Monotonicity.Isoperimetric.HyperbolicArea
 import Monotonicity.Isoperimetric.Thickening
 import TauCeti.Analysis.Complex.UpperHalfPlane.PSL.Action
+import TauCeti.Analysis.Complex.UpperHalfPlane.ProperAction
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Support
 
 /-!
 # The isoperimetric inequality of the hyperbolic plane
 
-The curvature is `-1`; the paper divides the area by `4π`.
+The reflections in geodesics preserve the area, so discs have the smallest neighbourhoods
+(`measure_thickening_ball_le`), and the inequality follows from the growth of the area of a disc.
+The paper quotes the inequality. The curvature here is `-1`; the paper divides the area by `4π`.
 -/
 
 @[expose] public section
@@ -38,13 +41,8 @@ private theorem isUnifLocDoublingMeasure_upperHalfPlane :
     rw [mul_div_cancel₀ t two_ne_zero, Real.cosh_sq] at h
     rw [← riemannianVolume_eq_volume, riemannianVolume_upperHalfPlane_ball x ht, h]
     ring_nf
-  refine ⟨⟨C.toNNReal, ?_⟩⟩
-  filter_upwards [Ioo_mem_nhdsGT (show (0 : ℝ) < 1 by norm_num)] with ε hε x
+  refine isUnifLocDoublingMeasure_of_ball_three_mul C.toNNReal fun ε hε x ↦ ?_
   have hε0 := hε.1
-  have h1 : Metric.closedBall x (2 * ε) ⊆ Metric.ball x (3 * ε) :=
-    Metric.closedBall_subset_ball (by linarith)
-  refine (measure_mono h1).trans <| le_trans ?_ <|
-    mul_le_mul_right (measure_mono Metric.ball_subset_closedBall) _
   rw [hball x _ (by positivity), hball x _ hε0.le, ← ENNReal.ofReal_coe_nnreal,
     Real.coe_toNNReal C (by positivity), ← ENNReal.ofReal_mul (by positivity)]
   refine ENNReal.ofReal_le_ofReal ?_
@@ -61,48 +59,42 @@ private theorem isUnifLocDoublingMeasure_upperHalfPlane :
 
 /-- The inversion `z ↦ 1 / conj z` in the unit circle, as an element of `GL(2, ℝ)`. -/
 private noncomputable def inversion : GL (Fin 2) ℝ :=
-  Matrix.GeneralLinearGroup.mkOfDetNeZero !![0, 1; 1, 0] (by simp [Matrix.det_fin_two_of])
+  UpperHalfPlane.J * Matrix.SpecialLinearGroup.mapGL ℝ ModularGroup.S
 
+/-- The inversion is the reflection `z ↦ -conj z` composed with `z ↦ -1 / z`. -/
+private theorem inversion_smul (z : UpperHalfPlane) :
+    inversion • z = UpperHalfPlane.J • ModularGroup.S • z := by
+  rw [inversion, mul_smul, MulAction.compHom_smul_def]
+
+/-- The formula for the inversion. -/
 private theorem coe_inversion_smul (z : UpperHalfPlane) :
     ((inversion • z : UpperHalfPlane) : ℂ) = (starRingEnd ℂ z)⁻¹ := by
-  have hdet : ¬ 0 < inversion.det.val := by
-    simp [inversion, Matrix.det_fin_two_of]
-  rw [UpperHalfPlane.coe_smul, UpperHalfPlane.σ, ite_eq_right hdet]
-  simp [inversion, UpperHalfPlane.num, UpperHalfPlane.denom,
-    Matrix.GeneralLinearGroup.mkOfDetNeZero]
+  rw [inversion_smul, UpperHalfPlane.coe_J_smul, UpperHalfPlane.modular_S_smul]
+  change -starRingEnd ℂ (-(z : ℂ))⁻¹ = _
+  rw [map_inv₀, map_neg, inv_neg, neg_neg]
 
+/-- The inversion is an involution. -/
 private theorem inversion_smul_inversion_smul (z : UpperHalfPlane) :
     inversion • inversion • z = z := by
   apply UpperHalfPlane.coe_injective
   rw [coe_inversion_smul, coe_inversion_smul, map_inv₀, Complex.conj_conj, inv_inv]
 
+/-- The imaginary part of the inversion of `z`. -/
 private theorem im_inversion_smul (z : UpperHalfPlane) :
     (inversion • z).im = z.im / ‖(z : ℂ)‖ ^ 2 := by
   rw [← UpperHalfPlane.coe_im, coe_inversion_smul, Complex.inv_im, Complex.conj_im, neg_neg,
     Complex.normSq_conj, Complex.normSq_eq_norm_sq, UpperHalfPlane.coe_im]
 
+/-- The inversion inverts the modulus. -/
 private theorem norm_coe_inversion_smul (z : UpperHalfPlane) :
     ‖((inversion • z : UpperHalfPlane) : ℂ)‖ = ‖(z : ℂ)‖⁻¹ := by
   rw [coe_inversion_smul, norm_inv, Complex.norm_conj]
 
+/-- The inversion is a hyperbolic isometry. -/
 private theorem isometry_inversion_smul :
     Isometry (inversion • · : UpperHalfPlane → UpperHalfPlane) := by
-  refine Isometry.of_dist_eq fun z w ↦ ?_
-  have hz : 0 < ‖(z : ℂ)‖ := norm_pos_iff.2 z.ne_zero
-  have hw : 0 < ‖(w : ℂ)‖ := norm_pos_iff.2 w.ne_zero
-  have h : dist ((inversion • z : UpperHalfPlane) : ℂ) (inversion • w : UpperHalfPlane) =
-      dist (z : ℂ) w / (‖(z : ℂ)‖ * ‖(w : ℂ)‖) := by
-    rw [coe_inversion_smul, coe_inversion_smul,
-      dist_inv_inv₀ ((map_ne_zero _).2 z.ne_zero) ((map_ne_zero _).2 w.ne_zero),
-      Complex.dist_conj_conj, Complex.norm_conj, Complex.norm_conj]
-  have hs : √(z.im / ‖(z : ℂ)‖ ^ 2 * (w.im / ‖(w : ℂ)‖ ^ 2)) =
-      √(z.im * w.im) / (‖(z : ℂ)‖ * ‖(w : ℂ)‖) := by
-    rw [div_mul_div_comm, ← mul_pow, Real.sqrt_div (mul_pos z.im_pos w.im_pos).le,
-      Real.sqrt_sq (by positivity)]
-  have := Real.sqrt_pos.2 (mul_pos z.im_pos w.im_pos)
-  rw [UpperHalfPlane.dist_eq, UpperHalfPlane.dist_eq, h, im_inversion_smul, im_inversion_smul, hs]
-  congr 2
-  field_simp
+  simp only [inversion_smul]
+  exact TauCeti.UpperHalfPlane.isometry_J_smul.comp (isometry_smul UpperHalfPlane ModularGroup.S)
 
 /-- Two points of the closed half-disc are nearer to each other than to their mirror images. -/
 private theorem dist_le_dist_inversion_smul (a b : UpperHalfPlane) (ha : ‖(a : ℂ)‖ ≤ 1)
@@ -234,32 +226,15 @@ private theorem exists_isReflection_upperHalfPlane (x y : UpperHalfPlane) (hxy :
 /-- The neighbourhood of a hyperbolic disc contains the disc with the sum of the radii. -/
 private theorem ball_add_subset_thickening (o : UpperHalfPlane) {r ε : ℝ} (hr : 0 < r)
     (hε : 0 < ε) : Metric.ball o (r + ε) ⊆ Metric.thickening ε (Metric.ball o r) := by
-  intro x hx
-  rw [Metric.mem_ball'] at hx
+  refine ball_add_subset_thickening_of_segments hr hε fun x _ t ht ↦ ?_
   obtain ⟨g, ho, hgx⟩ := TauCeti.UpperHalfPlane.exists_geodesicLine_zero_eq_and_dist_eq o x
-  set d := dist o x
-  have : 0 ≤ d := dist_nonneg
-  set t := d * r / (r + ε) with ht
-  have ht0 : 0 ≤ t := by positivity
-  have htr : t < r := by
-    rw [ht, div_lt_iff₀ (by positivity), mul_comm r]
-    exact mul_lt_mul_of_pos_right hx hr
-  have htd : d - t = d * ε / (r + ε) := by
-    rw [ht]
-    field_simp
-    ring
-  have htd' : d - t < ε := by
-    rw [htd, div_lt_iff₀ (by positivity), mul_comm ε]
-    exact mul_lt_mul_of_pos_right hx hε
-  have htd0 : 0 ≤ d - t := by
-    rw [htd]
-    positivity
-  refine Metric.mem_thickening_iff.2 ⟨TauCeti.UpperHalfPlane.geodesicLine g t, ?_, ?_⟩
-  · rw [Metric.mem_ball, ← ho, TauCeti.UpperHalfPlane.dist_geodesicLine, sub_zero,
-      abs_of_nonneg ht0]
-    exact htr
-  · rw [← hgx, TauCeti.UpperHalfPlane.dist_geodesicLine, abs_of_nonneg htd0]
-    exact htd'
+  refine ⟨TauCeti.UpperHalfPlane.geodesicLine g t, ?_, ?_⟩
+  · have h := TauCeti.UpperHalfPlane.dist_geodesicLine g 0 t
+    rw [ho, zero_sub, abs_neg, abs_of_nonneg ht.1] at h
+    exact h.le
+  · have h := TauCeti.UpperHalfPlane.dist_geodesicLine g t (dist o x)
+    rw [hgx, abs_sub_comm, abs_of_nonneg (sub_nonneg.2 ht.2)] at h
+    exact h.le
 
 /-- The isoperimetric inequality of the hyperbolic plane, for the Poincaré metric of Tau Ceti. -/
 theorem isoperimetricInequality_upperHalfPlane_poincare :
@@ -307,7 +282,7 @@ theorem isoperimetricInequality_upperHalfPlane_poincare :
     exact (measure_mono (ball_add_subset_thickening _ hr0 hε)).trans h
 
 /-- The derivative of the inclusion of the upper half-plane in `ℂ` is the identity. -/
-theorem mvfderiv_upperHalfPlane_coe (z : UpperHalfPlane) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
+private theorem mvfderiv_upperHalfPlane_coe (z : UpperHalfPlane) (v : TangentSpace 𝓘(ℝ, ℂ) z) :
     mvfderiv 𝓘(ℝ, ℂ) UpperHalfPlane.coe z v = tangentSpaceCastModel 𝓘(ℝ, ℂ) z v := by
   have h : HasMFDerivAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) UpperHalfPlane.coe z (ContinuousLinearMap.id ℝ ℂ) := by
     refine ⟨UpperHalfPlane.continuous_coe.continuousAt, ?_⟩

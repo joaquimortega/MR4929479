@@ -14,23 +14,26 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Isometry
 /-!
 # Lévy's isoperimetric inequality of the sphere
 
-The sphere has radius `1` and area `4π`; the paper normalizes the area to `1`.
+The reflections in great circles preserve the area, so caps have the smallest neighbourhoods
+(`measure_thickening_ball_le`), and the inequality follows from the growth of the area of a cap. The
+paper quotes the inequality. The sphere here has radius `1` and area `4π`; the paper normalizes the
+area to `1`.
 -/
 
 @[expose] public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold InnerProductGeometry
-open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace
+open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace EuclideanSpace
 
 namespace Monotonicity
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
+/-- The space `ℝ³`. -/
 private abbrev E3 := EuclideanSpace ℝ (Fin 3)
 
+/-- The unit sphere of `ℝ³`. -/
 private noncomputable abbrev S2 := Metric.sphere (0 : E3) 1
-
-private instance : Fact (finrank ℝ E3 = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
 
 /-- The metric space structure of the sphere for the distance of the round Riemannian metric,
 which is the angle (and not the distance of `ℝ³`). -/
@@ -51,10 +54,12 @@ which is the angle (and not the distance of `ℝ³`). -/
 
 attribute [local instance 2000] roundMetric roundPseudoMetric roundPseudoEMetric
 
+/-- The distance of the sphere is the angle. -/
 private theorem dist_eq_angle (x y : S2) : dist x y = angle (x : E3) y := by
   change (Manifold.riemannianEDist (𝓡 2) x y).toReal = _
   rw [riemannianEDist_sphere two_ne_zero, ENNReal.toReal_ofReal (angle_nonneg _ _)]
 
+/-- The area of a cap of radius `r ≤ π` is `2π (1 - cos r)`. -/
 private theorem measure_ball_eq (x : S2) {r : ℝ} (hr : 0 ≤ r) (hrpi : r ≤ Real.pi) :
     riemannianVolume (𝓡 2) S2 (Metric.ball x r) =
       ENNReal.ofReal (2 * Real.pi * (1 - Real.cos r)) := by
@@ -64,6 +69,7 @@ private theorem measure_ball_eq (x : S2) {r : ℝ} (hr : 0 ≤ r) (hrpi : r ≤ 
   rw [Metric.mem_ball', dist_eq_angle]
   rfl
 
+/-- Nonempty open sets of the sphere have positive area. -/
 private theorem isOpenPosMeasure_sphere : (riemannianVolume (𝓡 2) S2).IsOpenPosMeasure := by
   refine ⟨fun U hU ⟨x, hx⟩ ↦ ?_⟩
   obtain ⟨ε, hε, hsub⟩ := Metric.isOpen_iff.1 hU x hx
@@ -77,10 +83,10 @@ private theorem isOpenPosMeasure_sphere : (riemannianVolume (𝓡 2) S2).IsOpenP
   have := Real.pi_pos
   exact mul_pos (by positivity) (by linarith)
 
+/-- The area of the sphere is a uniformly locally doubling measure. -/
 private theorem isUnifLocDoublingMeasure_sphere :
     IsUnifLocDoublingMeasure (riemannianVolume (𝓡 2) S2) := by
-  refine ⟨⟨9, ?_⟩⟩
-  filter_upwards [Ioo_mem_nhdsGT (one_pos (α := ℝ))] with ε hε x
+  refine isUnifLocDoublingMeasure_of_ball_three_mul 9 fun ε hε x ↦ ?_
   have hpi := Real.pi_gt_three
   have hcos : 1 - Real.cos (3 * ε) ≤ 9 * (1 - Real.cos ε) := by
     have h : ∀ a : ℝ, 1 - Real.cos (2 * a) = 2 * Real.sin a ^ 2 := fun a ↦ by
@@ -97,29 +103,21 @@ private theorem isUnifLocDoublingMeasure_sphere :
       have := pow_nonneg h0 3
       linarith
     nlinarith [pow_le_pow_left₀ h1 h2 2]
-  calc riemannianVolume (𝓡 2) S2 (Metric.closedBall x (2 * ε))
-      ≤ riemannianVolume (𝓡 2) S2 (Metric.ball x (3 * ε)) :=
-        measure_mono (Metric.closedBall_subset_ball (by linarith [hε.1]))
-    _ ≤ (9 : ℝ≥0∞) * riemannianVolume (𝓡 2) S2 (Metric.ball x ε) := by
-        rw [measure_ball_eq x (by linarith [hε.1]) (by linarith [hε.2]),
-          measure_ball_eq x hε.1.le (by linarith [hε.2]),
-          show (9 : ℝ≥0∞) = ENNReal.ofReal 9 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
-        refine ENNReal.ofReal_le_ofReal ?_
-        have := mul_le_mul_of_nonneg_left hcos (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
-        linarith
-    _ ≤ ((9 : NNReal) : ℝ≥0∞) * riemannianVolume (𝓡 2) S2 (Metric.closedBall x ε) := by
-        rw [ENNReal.coe_ofNat]
-        exact mul_le_mul_right (measure_mono Metric.ball_subset_closedBall) _
+  rw [measure_ball_eq x (by linarith [hε.1]) (by linarith [hε.2]),
+    measure_ball_eq x hε.1.le (by linarith [hε.2]), ENNReal.coe_ofNat,
+    show (9 : ℝ≥0∞) = ENNReal.ofReal 9 by norm_num, ← ENNReal.ofReal_mul (by norm_num)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  have := mul_le_mul_of_nonneg_left hcos (by positivity : (0 : ℝ) ≤ 2 * Real.pi)
+  linarith
 
 /-- Any two points of the sphere are exchanged by the reflection in a great circle. -/
 private theorem exists_isReflection_sphere (x y : S2) (hxy : x ≠ y) :
     ∃ σ s, IsReflection (riemannianVolume (𝓡 2) S2) σ s ∧ σ x = y ∧ 0 < s x := by
   set e : E3 := x - y with he
-  set R := (ℝ ∙ e)ᗮ.reflection with hR
+  set R := (ℝ ∙ e)ᗮ.reflection
   set Φ := R.unitSphereRiemannianIsometry (n := 2) (k := 2)
   have hΦ : ∀ z : S2, (Φ z : E3) = R z := fun z ↦ by simp [Φ]
   have he0 : e ≠ 0 := sub_ne_zero.2 (Subtype.coe_injective.ne hxy)
-  have hRe : R e = -e := Submodule.reflection_orthogonalComplement_singleton_eq_neg e
   refine ⟨Φ, fun z ↦ inner ℝ (z : E3) e, ⟨?_, ?_, ?_, ?_, ?_, ?_⟩, ?_, ?_⟩
   · refine Isometry.of_dist_eq fun z w ↦ ?_
     rw [dist_eq_angle, dist_eq_angle, hΦ, hΦ]
@@ -131,20 +129,11 @@ private theorem exists_isReflection_sphere (x y : S2) (hxy : x ≠ y) :
   · exact Φ.measurePreserving_riemannianVolume
   · exact continuous_subtypeVal.inner continuous_const
   · intro z
-    have h := R.inner_map_map (z : E3) e
-    rw [hRe, inner_neg_right] at h
     simp only [hΦ]
-    linarith
+    exact inner_reflection_orthogonal_singleton e (z : E3)
   · intro z w hz hw
-    have hRw : R w = (w : E3) - (2 * inner ℝ e (w : E3) / ‖e‖ ^ 2) • e := by
-      rw [hR, Submodule.reflection_orthogonal_apply, Submodule.reflection_singleton_apply,
-        RCLike.ofReal_real_eq_id, id_eq, neg_sub]
-      module
-    have h1 : inner ℝ (z : E3) (R w) ≤ inner ℝ (z : E3) w := by
-      rw [hRw, inner_sub_right, real_inner_smul_right, real_inner_comm (w : E3) e]
-      have : 0 ≤ 2 * inner ℝ (w : E3) e / ‖e‖ ^ 2 * inner ℝ (z : E3) e :=
-        mul_nonneg (div_nonneg (mul_nonneg zero_le_two hw) (sq_nonneg _)) hz
-      linarith
+    have h1 : inner ℝ (z : E3) (R w) ≤ inner ℝ (z : E3) w :=
+      inner_reflection_orthogonal_singleton_le hz hw
     rw [dist_eq_angle, dist_eq_angle, hΦ, angle, angle, R.norm_map]
     exact Real.arccos_le_arccos (div_le_div_of_nonneg_right h1 (by positivity))
   · apply Subtype.ext
@@ -158,14 +147,15 @@ private theorem exists_isReflection_sphere (x y : S2) (hxy : x ≠ y) :
 /-- The neighbourhoods of a cap contain the larger cap. -/
 private theorem ball_add_subset_thickening (o : S2) {r ε : ℝ} (hr : 0 < r) (hε : 0 < ε)
     (h : r + ε ≤ Real.pi) : Metric.ball o (r + ε) ⊆ Metric.thickening ε (Metric.ball o r) := by
-  intro y hy
+  refine ball_add_subset_thickening_of_segments hr hε fun y hy t ht ↦ ?_
   rw [Metric.mem_ball', dist_eq_angle] at hy
-  rw [Metric.mem_thickening_iff]
+  rw [dist_eq_angle] at ht
   set θ := angle (o : E3) y with hθ
   have hθ0 : 0 ≤ θ := angle_nonneg _ _
   rcases hθ0.eq_or_lt with h0 | h0
-  · refine ⟨o, Metric.mem_ball_self hr, ?_⟩
-    rwa [dist_comm, dist_eq_angle, ← hθ, ← h0]
+  · refine ⟨o, by rw [dist_self]; exact ht.1, ?_⟩
+    rw [dist_eq_angle, ← hθ]
+    linarith [ht.2]
   have hsin : Real.sin θ ≠ 0 := (Real.sin_pos_of_pos_of_lt_pi h0 (hy.trans_le h)).ne'
   have hoy : inner ℝ (o : E3) (y : E3) = Real.cos θ := by
     rw [hθ, cos_angle, norm_eq_of_mem_sphere o, norm_eq_of_mem_sphere y, mul_one, div_one]
@@ -187,22 +177,7 @@ private theorem ball_add_subset_thickening (o : S2) {r ε : ℝ} (hr : 0 < r) (h
   have hy' : (y : E3) = Real.cos θ • (o : E3) + Real.sin θ • q := by
     rw [hq, smul_inv_smul₀ hsin]
     abel
-  set t := θ * r / (r + ε) with ht
-  have hrε : 0 < r + ε := add_pos hr hε
-  have ht0 : 0 ≤ t := by positivity
-  have htr : t < r := by
-    rw [ht, div_lt_iff₀ hrε, mul_comm r]
-    exact mul_lt_mul_of_pos_right hy hr
-  have htθ : t ≤ θ := by
-    rw [ht, div_le_iff₀ hrε]
-    exact mul_le_mul_of_nonneg_left (by linarith) hθ0
-  have hθt : θ - t < ε := by
-    have h1 : θ - t = θ * ε / (r + ε) := by
-      rw [ht]
-      field_simp
-      ring
-    rw [h1, div_lt_iff₀ hrε, mul_comm ε]
-    exact mul_lt_mul_of_pos_right hy hε
+  obtain ⟨ht0, htθ⟩ := ht
   have hθpi : θ ≤ Real.pi := angle_le_pi _ _
   set a : E3 := Real.cos t • (o : E3) + Real.sin t • q with ha
   have haa : inner ℝ a a = 1 := by
@@ -220,13 +195,13 @@ private theorem ball_add_subset_thickening (o : S2) {r ε : ℝ} (hr : 0 < r) (h
       real_inner_comm (o : E3) q, hoo, hoq, hqq]
     ring
   refine ⟨⟨a, mem_sphere_zero_iff_norm.2 hna⟩, ?_, ?_⟩
-  · rw [Metric.mem_ball', dist_eq_angle]
-    change angle (o : E3) a < r
-    rwa [angle, hoa, norm_eq_of_mem_sphere o, hna, mul_one, div_one,
+  · rw [dist_eq_angle]
+    change angle (o : E3) a ≤ t
+    rw [angle, hoa, norm_eq_of_mem_sphere o, hna, mul_one, div_one,
       Real.arccos_cos ht0 (htθ.trans hθpi)]
-  · rw [dist_comm, dist_eq_angle]
-    change angle a (y : E3) < ε
-    rwa [angle, hay, norm_eq_of_mem_sphere y, hna, mul_one, div_one,
+  · rw [dist_eq_angle, dist_eq_angle, ← hθ]
+    change angle a (y : E3) ≤ θ - t
+    rw [angle, hay, norm_eq_of_mem_sphere y, hna, mul_one, div_one,
       Real.arccos_cos (sub_nonneg.2 htθ) ((sub_le_self _ ht0).trans hθpi)]
 
 /-- Lévy's isoperimetric inequality of the unit sphere, for the round metric of Tau Ceti. -/

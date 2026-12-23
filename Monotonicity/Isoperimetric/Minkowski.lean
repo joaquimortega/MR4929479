@@ -13,6 +13,11 @@ import Monotonicity.Isoperimetric.Minkowski.Pieces
 
 For an open set with compact closure and smooth boundary, the volume of the `ε`-neighbourhood grows
 at most like `ε` times the area of the boundary.
+
+The boundary is cut into finitely many compact pieces, each in a chart that is almost isometric and
+in which the set lies below the graph of a Lipschitz function with a small constant
+(`exists_pieces`). Near each piece the points outside the set lie in a thin slab above the graph
+(`GraphChart.eventually_volume_le`). The paper uses this fact without proof.
 -/
 
 @[expose] public section

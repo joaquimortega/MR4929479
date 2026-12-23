@@ -16,20 +16,22 @@ import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.AreaFormula
 
 The area of the unit sphere is `4π` times the spherical measure of the plane, and the spherical cap
 of radius `r` has area `2π (1 - cos r)`.
+
+Both come from the area formula for the inverse stereographic projection, which is conformal. A cap
+is rotated to the south pole, where it is the image of a disc of the plane.
 -/
 
 @[expose] public section
 
 open MeasureTheory Module Set Filter Bundle TauCeti TauCeti.Manifold
-open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace
+open scoped ContDiff ENNReal Topology Manifold RealInnerProductSpace EuclideanSpace
 
 namespace Monotonicity
 
 attribute [local instance] IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundleTangentOfInfty
 
+/-- The space `ℝ³`. -/
 private abbrev E3 := EuclideanSpace ℝ (Fin 3)
-
-private instance : Fact (finrank ℝ E3 = 2 + 1) := ⟨finrank_euclideanSpace_fin⟩
 
 /-- The embedding of `ℂ` as the horizontal plane of `ℝ³`. -/
 private noncomputable def horizontal : ℂ →ₗᵢ[ℝ] E3 where
@@ -48,13 +50,16 @@ private noncomputable def northPole : E3 := EuclideanSpace.single 2 1
 private noncomputable def invStereo (z : ℂ) : E3 :=
   stereoInvFunAux northPole ((2 : ℝ) • horizontal z)
 
+/-- The north pole is a unit vector. -/
 private theorem norm_northPole : ‖northPole‖ = 1 := by simp [northPole]
 
+/-- The horizontal plane is orthogonal to the axis through the north pole. -/
 private theorem horizontal_mem (z : ℂ) : horizontal z ∈ (ℝ ∙ northPole)ᗮ := by
   rw [Submodule.mem_orthogonal_singleton_iff_inner_right, northPole,
     EuclideanSpace.inner_single_left]
   simp [horizontal]
 
+/-- The formula for the inverse stereographic projection. -/
 private theorem invStereo_eq (z : ℂ) :
     invStereo z = (1 + ‖z‖ ^ 2)⁻¹ • !₂[2 * z.re, 2 * z.im, ‖z‖ ^ 2 - 1] := by
   have h : ‖(2 : ℝ) • horizontal z‖ ^ 2 = 4 * ‖z‖ ^ 2 := by
@@ -64,11 +69,19 @@ private theorem invStereo_eq (z : ℂ) :
   have h2 : 4 * ‖z‖ ^ 2 + 4 ≠ 0 := by positivity
   rw [invStereo, stereoInvFunAux_apply, h]
   ext i
-  fin_cases i <;> simp [horizontal, northPole] <;> field_simp [h1, h2] <;> ring
+  fin_cases i <;>
+    simp only [horizontal, LinearIsometry.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, northPole,
+      smul_add, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, PiLp.add_apply, PiLp.smul_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul, ne_eq, Fin.reduceEq,
+      not_false_eq_true, PiLp.single_eq_of_ne, PiLp.single_eq_same, mul_zero, mul_one, add_zero,
+      zero_add] <;>
+    field_simp [h1, h2] <;> ring
 
+/-- The inverse stereographic projection is of class `C¹`. -/
 private theorem contDiff_invStereo : ContDiff ℝ 1 invStereo :=
   (contDiff_stereoInvFunAux (m := 1)).comp (horizontal.toContinuousLinearMap.contDiff.const_smul _)
 
+/-- The inverse stereographic projection takes values in the unit sphere. -/
 private theorem norm_invStereo (z : ℂ) : ‖invStereo z‖ = 1 := by
   have h1 : 1 + ‖z‖ ^ 2 ≠ 0 := by positivity
   have h2 : ‖z‖ ^ 2 = z.re * z.re + z.im * z.im := by
@@ -85,6 +98,7 @@ private theorem norm_invStereo (z : ℂ) : ‖invStereo z‖ = 1 := by
 private noncomputable def stereoProj (x : E3) : ℂ :=
   ((x 0 : ℂ) + (x 1 : ℂ) * Complex.I) / (1 - (x 2 : ℂ))
 
+/-- The stereographic projection is a left inverse of `invStereo`. -/
 private theorem stereoProj_invStereo (z : ℂ) : stereoProj (invStereo z) = z := by
   have h1 : (1 + (‖z‖ : ℂ) ^ 2) ≠ 0 := by
     exact_mod_cast (by positivity : (0 : ℝ) < 1 + ‖z‖ ^ 2).ne'
@@ -101,6 +115,7 @@ private theorem stereoProj_invStereo (z : ℂ) : stereoProj (invStereo z) = z :=
   field_simp
   exact Complex.re_add_im z
 
+/-- The inverse stereographic projection covers the sphere except the north pole. -/
 private theorem range_invStereo : range invStereo = Metric.sphere (0 : E3) 1 \ {northPole} := by
   ext x
   constructor
@@ -109,7 +124,7 @@ private theorem range_invStereo : range invStereo = Metric.sphere (0 : E3) 1 \ {
     have h2 := congr($(mem_singleton_iff.1 h) 2)
     have h1 : 1 + ‖z‖ ^ 2 ≠ 0 := by positivity
     rw [invStereo_eq] at h2
-    simp [northPole] at h2
+    simp only [PiLp.smul_apply, Matrix.cons_val, smul_eq_mul, northPole, PiLp.single_eq_same] at h2
     field_simp at h2
     linarith
   · rintro ⟨hx, hN⟩
@@ -144,9 +159,13 @@ private theorem range_invStereo : range invStereo = Metric.sphere (0 : E3) 1 \ {
     refine ⟨stereoProj x, ?_⟩
     rw [invStereo_eq, ht, hre, him, h3]
     ext i
-    fin_cases i <;> simp <;> field_simp
+    fin_cases i <;>
+      simp only [inv_div, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, PiLp.smul_apply,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val, smul_eq_mul] <;>
+      field_simp
     ring
 
+/-- The area factor of the inverse stereographic projection is `(2 / (1 + |z|²))²`. -/
 private theorem riemannianJacobian_invStereo (z : ℂ) :
     riemannianJacobian (I := 𝓘(ℝ, E3)) Complex.orthonormalBasisOneI.toBasis invStereo z =
       (2 / (1 + ‖z‖ ^ 2)) ^ 2 := by
@@ -163,6 +182,8 @@ private theorem riemannianJacobian_invStereo (z : ℂ) :
   rw [riemannianJacobian_eq_sqrt_det_gram, hgram, Matrix.det_diagonal, Fin.prod_const,
     Real.sqrt_sq (by positivity)]
 
+/-- The area of the sphere is the image of the measure with density `(2 / (1 + |z|²))²` under the
+inverse stereographic projection. -/
 private theorem map_invStereo :
     (volume.withDensity fun z : ℂ ↦ ENNReal.ofReal ((2 / (1 + ‖z‖ ^ 2)) ^ 2)).map invStereo =
       (μHE[2]).restrict (Metric.sphere (0 : E3) 1) := by
@@ -228,20 +249,6 @@ private theorem euclideanHausdorffMeasure_inter_sphere {B : Set E3} (hB : Measur
   rw [← Measure.restrict_apply hB, ← map_invStereo,
     Measure.map_apply contDiff_invStereo.continuous.measurable hB]
 
-/-- The area of the unit sphere of `ℝ³` is `4π`. -/
-private theorem roundSphereVolume_two : roundSphereVolume 2 = 4 * Real.pi := by
-  have hG : Real.Gamma ((((2 : ℕ) : ℝ) + 1) / 2) = √Real.pi / 2 := by
-    rw [show (((2 : ℕ) : ℝ) + 1) / 2 = 1 / 2 + 1 by norm_num,
-      Real.Gamma_add_one (by norm_num), Real.Gamma_one_half_eq]
-    ring
-  have hp : Real.pi ^ ((((2 : ℕ) : ℝ) + 1) / 2) = Real.pi * √Real.pi := by
-    rw [show (((2 : ℕ) : ℝ) + 1) / 2 = 1 + 1 / 2 by norm_num, Real.rpow_add Real.pi_pos,
-      Real.rpow_one, ← Real.sqrt_eq_rpow]
-  have hs : √Real.pi ≠ 0 := (Real.sqrt_pos.2 Real.pi_pos).ne'
-  rw [roundSphereVolume_eq_two_mul_pi_rpow_div_Gamma, hG, hp]
-  field_simp
-  ring
-
 /-- The spherical measure is the image of the area of the unit sphere, divided by `4π`, under a
 stereographic projection `x ↦ (x₀ + i x₁) / (1 - x₂)`. -/
 theorem map_riemannianVolume_sphere_eq :
@@ -305,7 +312,7 @@ theorem riemannianVolume_sphere_cap (o : Metric.sphere (0 : EuclideanSpace ℝ (
     have h2 : 0 < 1 + ‖z‖ ^ 2 := by positivity
     have hin : inner ℝ S (invStereo z) = (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) := by
       rw [hS, inner_neg_left, northPole, EuclideanSpace.inner_single_left, invStereo_eq]
-      simp
+      simp only [Real.ringHom_apply, PiLp.smul_apply, Matrix.cons_val, smul_eq_mul, one_mul]
       ring
     have hmem : (1 - ‖z‖ ^ 2) / (1 + ‖z‖ ^ 2) ∈ Icc (-1 : ℝ) 1 := by
       constructor

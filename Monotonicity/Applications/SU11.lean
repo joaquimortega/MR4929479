@@ -12,6 +12,12 @@ public import Monotonicity.Applications.Rigidity
 # `SU(1,1)` coherent states
 
 Theorems 4.3 and 5.4 of the paper, for the weighted Bergman spaces of the disc.
+
+Both follow from the crossing property of `discLog` (`singleCrossing_discLog`) and the abstract
+rearrangement theorems, applied to the profile `(α - 1) e^(pt)` and the distribution function
+`e^(-pt/α) - 1` of the coherent states. In the cases of equality the density attains the value `1`;
+an automorphism moves that point to the origin, where the rigidity in the sub-mean value property
+shows that the function is constant.
 -/
 
 @[expose] public section
@@ -27,13 +33,9 @@ variable {α p : ℝ} {G : ℝ → ℝ} {f : ℂ → ℂ}
 def IsDiscNormalized (α p : ℝ) (f : ℂ → ℂ) : Prop :=
   (α - 1) * ∫ z, discDensity α p f z ∂discMeasure = 1
 
-/-- The coherent states are holomorphic in the disc. -/
-theorem differentiableOn_discState (α p : ℝ) {a : ℂ} (ha : ‖a‖ < 1) :
-    DifferentiableOn ℂ (discState α p a) (Metric.ball 0 1) := by
-  exact differentiableOn_discState_of_norm_lt_one α p ha
-
 /-! ### Elementary facts -/
 
+/-- The lower integral for the hyperbolic measure, as an integral for the area on the disc. -/
 private lemma lintegral_discMeasure (g : ℂ → ℝ≥0∞) :
     ∫⁻ z, g z ∂discMeasure =
       ∫⁻ z in ball (0 : ℂ) 1, ENNReal.ofReal (Real.pi * (1 - ‖z‖ ^ 2) ^ 2)⁻¹ * g z := by
@@ -110,7 +112,7 @@ private lemma lintegral_weight (hα : 1 < α) :
     field_simp
   · exact (ae_restrict_mem measurableSet_ball).mono fun z hz ↦
       mul_nonneg (div_nonneg h1.le Real.pi_pos.le)
-        (Real.rpow_nonneg (one_sub_norm_sq_pos (mem_ball_zero_iff.1 hz)).le _)
+        (Real.rpow_nonneg (one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)).le _)
 
 /-- The integral of `(α - 1) |f|ᵖ (1 - |z|²)^α` as an integral with the weight. -/
 private lemma lintegral_mul_discDensity (hα : 1 < α) (F : ℂ → ℂ) :
@@ -119,16 +121,12 @@ private lemma lintegral_mul_discDensity (hα : 1 < α) (F : ℂ → ℂ) :
         ENNReal.ofReal (‖F z‖ ^ p * ((α - 1) / Real.pi * (1 - ‖z‖ ^ 2) ^ (α - 2))) := by
   rw [lintegral_discMeasure]
   refine setLIntegral_congr_fun measurableSet_ball fun z hz ↦ ?_
-  have hZ := one_sub_norm_sq_pos (mem_ball_zero_iff.1 hz)
+  have hZ := one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hz)
   have := Real.pi_pos
   rw [← ENNReal.ofReal_mul (by positivity), discDensity, Real.rpow_sub hZ, Real.rpow_two]
   congr 1
   have := hZ.ne'
   field_simp
-
-private lemma discState_zero (α p : ℝ) : discState α p 0 = fun _ ↦ 1 := by
-  funext z
-  simp [discState]
 
 /-- The coherent states are the functions `1`, moved by the automorphisms. -/
 private lemma discDensity_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
@@ -137,16 +135,18 @@ private lemma discDensity_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 1) 
   have h := discDensity_comp_mul_discState (α := α) (f := fun _ ↦ 1) hp ha hz
   simpa only [one_mul] using h
 
+/-- The automorphisms `z ↦ (a - z) / (1 - conj a z)` map the disc into itself. -/
 private lemma norm_automorphism_lt_one {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
-    ‖(a - z) / (1 - starRingEnd ℂ a * z)‖ < 1 := by
-  have h := AnalysisToolkit.mapsTo_discInvolution ha (mem_ball_zero_iff.2 hz)
-  rwa [AnalysisToolkit.discInvolution_eq_neg, ← neg_div, neg_sub, mem_ball_zero_iff] at h
+    ‖(a - z) / (1 - starRingEnd ℂ a * z)‖ < 1 :=
+  mem_ball_zero_iff.1 (AnalysisToolkit.mapsTo_discInvolution ha (mem_ball_zero_iff.2 hz))
 
+/-- The coherent states have no zeros in the disc. -/
 private lemma discState_ne_zero (α p : ℝ) {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
     discState α p a z ≠ 0 := by
   refine div_ne_zero (Complex.ofReal_ne_zero.2
-    (Real.rpow_pos_of_pos (one_sub_norm_sq_pos ha) _).ne') ?_
-  exact Complex.cpow_ne_zero_iff.2 (Or.inl (one_sub_conj_mul_ne_zero ha hz))
+    (Real.rpow_pos_of_pos (one_sub_sq_norm_pos_of_norm_lt_one ha) _).ne') ?_
+  exact Complex.cpow_ne_zero_iff.2
+    (Or.inl (one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hz.le ha))
 
 /-- The integral of a function of the form `g ∘ φ`, for an automorphism `φ` of the disc. -/
 private lemma lintegral_comp_automorphism {a : ℂ} (ha : ‖a‖ < 1) {g : ℂ → ℝ≥0∞}
@@ -156,16 +156,19 @@ private lemma lintegral_comp_automorphism {a : ℂ} (ha : ‖a‖ < 1) {g : ℂ 
   refine (lintegral_map' (hmp.map_eq.symm ▸ hg) hmp.measurable.aemeasurable).symm.trans ?_
   rw [hmp.map_eq]
 
+/-- The density of a holomorphic function is measurable. -/
 private lemma aemeasurable_discDensity (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 1)) :
     AEMeasurable (discDensity α p f) discMeasure :=
   ((continuousOn_discDensity hp hf).aemeasurable measurableSet_ball).mono_ac
     (withDensity_absolutelyContinuous _ _)
 
+/-- The density of a normalized function is integrable. -/
 private lemma integrable_of_isDiscNormalized (hnorm : IsDiscNormalized α p f) :
     Integrable (discDensity α p f) discMeasure := by
   by_contra h
   simp [IsDiscNormalized, integral_undef h] at hnorm
 
+/-- The normalization, with a lower integral. -/
 private lemma ofReal_integral_eq (hα : 1 < α) (hnorm : IsDiscNormalized α p f) :
     ∫⁻ z, ENNReal.ofReal ((α - 1) * discDensity α p f z) ∂discMeasure = 1 := by
   rw [← ofReal_integral_eq_lintegral_ofReal
@@ -200,15 +203,19 @@ theorem isDiscNormalized_discState (hα : 1 < α) (hp : 0 < p) {a : ℂ} (ha : �
 
 /-! ### The distribution functions -/
 
+/-- `discLog` of a coherent state is measurable. -/
 private lemma measurable_discLog_state (α p : ℝ) (a : ℂ) :
     Measurable (discLog α p (discState α p a)) := by
   unfold discLog discState
   fun_prop
 
+/-- The density of a coherent state is `exp(pu)` in the whole disc. -/
 private lemma discDensity_eq_exp_state (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
     discDensity α p (discState α p a) z = Real.exp (p * discLog α p (discState α p a) z) :=
   discDensity_eq_exp hp.ne' hz (discState_ne_zero α p ha hz)
 
+/-- `discLog` of the coherent state at `a` is that of the function `1`, composed with the
+automorphism of `a`. -/
 private lemma discLog_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 1) (hz : ‖z‖ < 1) :
     discLog α p (discState α p a) z =
       discLog α p (fun _ ↦ 1) ((a - z) / (1 - starRingEnd ℂ a * z)) := by
@@ -218,6 +225,7 @@ private lemma discLog_discState (hp : 0 < p) {a z : ℂ} (ha : ‖a‖ < 1) (hz 
     Real.exp_eq_exp] at h
   exact mul_left_cancel₀ hp.ne' h
 
+/-- The hyperbolic measure of the closed disc of radius `s < 1` is `s² / (1 - s²)`. -/
 private lemma discMeasure_closedBall {s : ℝ} (hs0 : 0 ≤ s) (hs : s < 1) :
     discMeasure (closedBall 0 s) = ENNReal.ofReal (s ^ 2 / (1 - s ^ 2)) := by
   have hae : closedBall (0 : ℂ) s =ᵐ[discMeasure] ball (0 : ℂ) s := by
@@ -237,6 +245,7 @@ private lemma discMeasure_closedBall {s : ℝ} (hs0 : 0 ≤ s) (hs : s < 1) :
     AnalysisToolkit.hyperbolicArea_setOf_pseudoHyperbolicExpr_lt (by simp) hs0 hs, smul_eq_mul,
     ← ENNReal.ofReal_mul (inv_nonneg.2 Real.pi_pos.le), inv_mul_cancel_left₀ Real.pi_ne_zero]
 
+/-- The distribution function of the coherent states is `e^(-pt/α) - 1`. -/
 private lemma discMeasure_setOf_le_discLog_state (hα : 0 < α) (hp : 0 < p) {a : ℂ}
     (ha : ‖a‖ < 1) {t : ℝ} (ht : t ≤ 0) :
     discMeasure {z | t ≤ discLog α p (discState α p a) z} =
@@ -253,7 +262,7 @@ private lemma discMeasure_setOf_le_discLog_state (hα : 0 < α) (hp : 0 < p) {a 
   have h0 : discMeasure {z | t ≤ discLog α p (fun _ ↦ 1) z} =
       discMeasure (closedBall 0 (√(1 - e))) := by
     refine measure_congr (eventuallyEqSet_iff.2 (ae_norm_lt_one_discMeasure.mono fun z hz ↦ ?_))
-    have hZ := one_sub_norm_sq_pos hz
+    have hZ := one_sub_sq_norm_pos_of_norm_lt_one hz
     have hlog : discLog α p (fun _ ↦ 1) z = α / p * Real.log (1 - ‖z‖ ^ 2) := by
       simp [discLog]
     have hiff : t ≤ α / p * Real.log (1 - ‖z‖ ^ 2) ↔ p * t / α ≤ Real.log (1 - ‖z‖ ^ 2) := by
@@ -276,6 +285,7 @@ private lemma discMeasure_setOf_le_discLog_state (hα : 0 < α) (hp : 0 < p) {a 
   congr 1
   rw [sub_div, div_self he0.ne', one_div]
 
+/-- `(α - 1) e^(pt)` and `e^(-pt/α) - 1` form a normalized profile. -/
 private lemma isNormalizedProfile_disc (hα : 1 < α) (hp : 0 < p) :
     IsNormalizedProfile (fun t ↦ (α - 1) * Real.exp (p * t))
       (fun t ↦ Real.exp (-p * t / α) - 1) 0 := by
@@ -313,6 +323,7 @@ private lemma isNormalizedProfile_disc (hα : 1 < α) (hp : 0 < p) :
     field_simp
     ring
 
+/-- A normalized function is not zero. -/
 private lemma exists_ne_zero_of_isDiscNormalized (hp : 0 < p) (hnorm : IsDiscNormalized α p f) :
     ∃ z ∈ ball (0 : ℂ) 1, f z ≠ 0 := by
   by_contra! h
@@ -322,6 +333,7 @@ private lemma exists_ne_zero_of_isDiscNormalized (hp : 0 < p) (hnorm : IsDiscNor
   rw [IsDiscNormalized, h0, mul_zero] at hnorm
   exact zero_ne_one hnorm
 
+/-- The density of a normalized function is `exp(pu)` almost everywhere. -/
 private lemma discDensity_ae_eq_exp (hp : 0 < p) (hf : DifferentiableOn ℂ f (ball 0 1))
     (hnorm : IsDiscNormalized α p f) :
     ∀ᵐ z ∂discMeasure, discDensity α p f z = Real.exp (p * discLog α p f z) := by
@@ -329,12 +341,14 @@ private lemma discDensity_ae_eq_exp (hp : 0 < p) (hf : DifferentiableOn ℂ f (b
     ae_ne_zero_discMeasure hf (exists_ne_zero_of_isDiscNormalized hp hnorm)] with z hz hfz
   exact discDensity_eq_exp hp.ne' hz hfz
 
+/-- The normalization in terms of `u = discLog`. -/
 private lemma lintegral_exp_discLog (hα : 1 < α) (hp : 0 < p)
     (hf : DifferentiableOn ℂ f (ball 0 1)) (hnorm : IsDiscNormalized α p f) :
     ∫⁻ z, ENNReal.ofReal ((α - 1) * Real.exp (p * discLog α p f z)) ∂discMeasure = 1 := by
   refine (lintegral_congr_ae ?_).trans (ofReal_integral_eq hα hnorm)
   exact (discDensity_ae_eq_exp hp hf hnorm).mono fun z hz ↦ by simp only [hz]
 
+/-- The crossing property for normalized functions. -/
 private lemma singleCrossing_of_isDiscNormalized (hα : 1 < α) (hp : 0 < p)
     (hf : DifferentiableOn ℂ f (ball 0 1)) (hnorm : IsDiscNormalized α p f) :
     SingleCrossing discMeasure (discLog α p f) (fun t ↦ Real.exp (-p * t / α) - 1) 0 :=
@@ -354,7 +368,7 @@ theorem discDensity_le_one (hα : 1 < α) (hp : 0 < p) (hf : DifferentiableOn �
   rw [discMeasure, ae_withDensity_iff hm] at h2
   have h3 : (fun w ↦ max (discDensity α p f w) 1) =ᵐ[volume.restrict (ball 0 1)] fun _ ↦ 1 := by
     filter_upwards [h2, ae_restrict_mem measurableSet_ball] with w hw hwb
-    have hZ := one_sub_norm_sq_pos (mem_ball_zero_iff.1 hwb)
+    have hZ := one_sub_sq_norm_pos_of_norm_lt_one (mem_ball_zero_iff.1 hwb)
     have := Real.pi_pos
     exact hw (ENNReal.ofReal_pos.2 (by positivity)).ne'
   have h4 := Measure.eqOn_open_of_ae_eq h3 isOpen_ball
@@ -368,8 +382,8 @@ private lemma discState_mul_discState_automorphism (α p : ℝ) {a w : ℂ} (ha 
     discState α p a ((a - w) / (1 - starRingEnd ℂ a * w)) * discState α p a w = 1 := by
   set c : ℂ := ((2 * α / p : ℝ) : ℂ) with hc
   set D := 1 - starRingEnd ℂ a * w with hD
-  have hD0 : D ≠ 0 := one_sub_conj_mul_ne_zero ha hw
-  have hA := one_sub_norm_sq_pos ha
+  have hD0 : D ≠ 0 := one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one hw.le ha
+  have hA := one_sub_sq_norm_pos_of_norm_lt_one ha
   have hre : 0 < D.re := by
     rw [hD, Complex.sub_re, Complex.one_re, sub_pos]
     refine (Complex.re_le_norm _).trans_lt ?_
@@ -453,7 +467,8 @@ theorem exists_eq_discState (hα : 1 < α) (hp : 0 < p) (hf : DifferentiableOn �
   set F : ℂ → ℂ := fun z ↦ f (φ z) * discState α p z₀ z with hF
   have hφd : DifferentiableOn ℂ φ (ball 0 1) := by
     refine (by fun_prop : DifferentiableOn ℂ (fun z ↦ z₀ - z) (ball 0 1)).div (by fun_prop)
-      fun z hz ↦ one_sub_conj_mul_ne_zero hz₀ (mem_ball_zero_iff.1 hz)
+      fun z hz ↦ one_sub_conj_mul_ne_zero_of_norm_le_one_of_norm_lt_one
+        (mem_ball_zero_iff.1 hz).le hz₀
   have hFd : DifferentiableOn ℂ F (ball 0 1) := by
     refine (hf.comp hφd fun z hz ↦ ?_).mul (differentiableOn_discState α p hz₀)
     exact mem_ball_zero_iff.2 (norm_automorphism_lt_one hz₀ (mem_ball_zero_iff.1 hz))
@@ -490,28 +505,13 @@ theorem exists_eq_discState (hα : 1 < α) (hp : 0 < p) (hf : DifferentiableOn �
     change φ w ∈ {z : ℂ | ‖z‖ₑ < 1}
     rw [hball]
     exact mem_ball_zero_iff.2 hφw)
-  have hinv : φ (φ w) = w := by
-    have h := AnalysisToolkit.discInvolution_discInvolution hz₀ hw.le
-    have he : AnalysisToolkit.discInvolution z₀ = φ := by
-      funext z
-      rw [AnalysisToolkit.discInvolution_eq_neg, hφ, ← neg_div, neg_sub]
-    rwa [he] at h
+  have hinv : φ (φ w) = w := AnalysisToolkit.discInvolution_discInvolution hz₀ hw.le
   have hmul : discState α p z₀ (φ w) * discState α p z₀ w = 1 :=
     discState_mul_discState_automorphism α p hz₀ hw
   have h' : f w * discState α p z₀ (φ w) = F 0 := by
     rw [← h]
     simp only [hF, hinv]
   rw [← h', mul_assoc, hmul, mul_one]
-
-private lemma extIntegral_congr {g₁ g₂ : ℂ → ℝ} (h : g₁ =ᵐ[discMeasure] g₂) :
-    extIntegral discMeasure g₁ = extIntegral discMeasure g₂ := by
-  unfold extIntegral
-  have h1 : ∫⁻ z, ENNReal.ofReal (g₁ z) ∂discMeasure = ∫⁻ z, ENNReal.ofReal (g₂ z) ∂discMeasure :=
-    lintegral_congr_ae (h.mono fun z hz ↦ by simp only [hz])
-  have h2 : ∫⁻ z, ENNReal.ofReal (-g₁ z) ∂discMeasure =
-      ∫⁻ z, ENNReal.ofReal (-g₂ z) ∂discMeasure :=
-    lintegral_congr_ae (h.mono fun z hz ↦ by simp only [hz])
-  rw [h1, h2]
 
 /-- **Theorem 4.3.** The integral of `G(|f(z)|ᵖ (1 - |z|²)^α)` for the hyperbolic measure, for
 normalized holomorphic functions `f` in the disc, is largest at the coherent states. If `G` is not
@@ -536,11 +536,11 @@ theorem theorem4_3 (hα : 1 < α) (hp : 0 < p) (hG : ConvexOn ℝ (Icc 0 1) G)
   have hn := lintegral_exp_discLog hα hp hf hnorm
   have hcf : extIntegral discMeasure (fun z ↦ G (discDensity α p f z)) =
       extIntegral discMeasure (fun z ↦ G (Real.exp (p * discLog α p f z))) :=
-    extIntegral_congr ((discDensity_ae_eq_exp hp hf hnorm).mono fun z hz ↦ by simp only [hz])
+    extIntegral_congr_ae ((discDensity_ae_eq_exp hp hf hnorm).mono fun z hz ↦ by simp only [hz])
   have hcs (a : ℂ) (ha : ‖a‖ < 1) :
       extIntegral discMeasure (fun z ↦ G (discDensity α p (discState α p a) z)) =
         extIntegral discMeasure (fun z ↦ G (Real.exp (p * discLog α p (discState α p a) z))) :=
-    extIntegral_congr (ae_norm_lt_one_discMeasure.mono fun z hz ↦ by
+    extIntegral_congr_ae (ae_norm_lt_one_discMeasure.mono fun z hz ↦ by
       simp only [discDensity_eq_exp_state hp ha hz])
   refine ⟨fun a ha ↦ ?_, fun hlin a ha heq hbot ↦ ?_⟩
   · rw [hcf, hcs a ha]
